@@ -2,6 +2,7 @@ package io.github.vivekkumar9798.superlist.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
 import io.github.vivekkumar9798.superlist.compose.animation.RowEntrance
@@ -34,6 +37,7 @@ import io.github.vivekkumar9798.superlist.model.ContentState
 import io.github.vivekkumar9798.superlist.model.Edge
 import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
+import io.github.vivekkumar9798.superlist.style.DividerVisibility
 
 @Composable
 public fun <T : Any> VRSuperList(
@@ -60,6 +64,7 @@ public fun <T : Any> VRSuperList(
     loadMore: @Composable (state: LoadMoreState, retry: () -> Unit) -> Unit = { state, retry ->
         SuperListDefaults.LoadMore(state, retry)
     },
+    dividerVisibility: DividerVisibility = DividerVisibility.VISIBLE,
     divider: (@Composable () -> Unit)? = null,
     itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit,
 ) {
@@ -131,15 +136,19 @@ public fun <T : Any> VRSuperList(
                 key = { _, item -> key(item) },
                 contentType = { _, item -> contentType(item) },
             ) { index, item ->
+                val line = divider.takeIf { index < rows.lastIndex }
                 if (itemAnimation == ItemAnimation.NONE) {
                     itemContent(index, item)
+                    if (line != null) Divider(dividerVisibility, line)
                 } else {
                     val entering = Modifier
                         .animateItem(fadeInSpec = null)
                         .rowEntrance(itemAnimation, entrance, key(item), index) { listState.isScrollInProgress }
-                    Box(entering) { itemContent(index, item) }
+                    Column(entering) {
+                        Box { itemContent(index, item) }
+                        if (line != null) Divider(dividerVisibility, line)
+                    }
                 }
-                if (divider != null && index < rows.lastIndex) divider()
             }
             if (showFooter) {
                 item(key = LoadMoreKey.Footer, contentType = LoadMoreKey.Footer) {
@@ -149,5 +158,14 @@ public fun <T : Any> VRSuperList(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Divider(visibility: DividerVisibility, content: @Composable () -> Unit) {
+    when (visibility) {
+        DividerVisibility.VISIBLE -> content()
+        DividerVisibility.INVISIBLE -> Box(Modifier.alpha(0f).clearAndSetSemantics { }) { content() }
+        DividerVisibility.GONE -> Unit
     }
 }

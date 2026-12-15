@@ -6,16 +6,20 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import io.github.vivekkumar9798.superlist.style.DividerVisibility
 import kotlin.math.roundToInt
 
 internal class RowSpacingDecoration(
-    private val divider: Drawable?,
-    private val dividerHeight: Int,
-    private val horizontal: Int,
-    private val vertical: Int,
+    var divider: Drawable?,
+    var dividerHeight: Int,
+    var horizontal: Int,
+    var vertical: Int,
+    var visibility: DividerVisibility,
 ) : RecyclerView.ItemDecoration() {
 
-    val hasRowGap: Boolean = dividerHeight + vertical > 0
+    private val lineSpace: Int get() = if (visibility == DividerVisibility.GONE) 0 else dividerHeight
+
+    val hasRowGap: Boolean get() = lineSpace + vertical > 0
 
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         outRect.setEmpty()
@@ -24,13 +28,13 @@ internal class RowSpacingDecoration(
         val grid = parent.layoutManager as? GridLayoutManager
         val lastPosition = parent.lastPosition
         if (grid == null) {
-            if (position < lastPosition) outRect.bottom = dividerHeight + vertical
+            if (position < lastPosition) outRect.bottom = lineSpace + vertical
             return
         }
         val spans = grid.spanCount
         val lookup = grid.spanSizeLookup
         if (lookup.getSpanGroupIndex(position, spans) < lookup.getSpanGroupIndex(lastPosition, spans)) {
-            outRect.bottom = dividerHeight + vertical
+            outRect.bottom = lineSpace + vertical
         }
         val params = view.layoutParams as GridLayoutManager.LayoutParams
         if (params.spanSize == spans) return
@@ -42,7 +46,9 @@ internal class RowSpacingDecoration(
     }
 
     override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
-        if (divider == null || dividerHeight == 0 || parent.layoutManager is GridLayoutManager) return
+        val line = divider ?: return
+        if (visibility != DividerVisibility.VISIBLE || dividerHeight == 0) return
+        if (parent.layoutManager is GridLayoutManager) return
         val left = parent.paddingLeft
         val right = parent.width - parent.paddingRight
         for (index in 0 until parent.childCount) {
@@ -50,10 +56,15 @@ internal class RowSpacingDecoration(
             val position = parent.getChildAdapterPosition(child)
             if (position == RecyclerView.NO_POSITION || position >= parent.lastPosition) continue
             val top = child.bottom + child.translationY.roundToInt() + vertical / 2
-            divider.setBounds(left, top, right, top + dividerHeight)
-            divider.draw(canvas)
+            line.setBounds(left, top, right, top + dividerHeight)
+            line.alpha = (child.alpha * OPAQUE).roundToInt()
+            line.draw(canvas)
         }
     }
 
     private val RecyclerView.lastPosition: Int get() = (adapter?.itemCount ?: 0) - 1
+
+    private companion object {
+        const val OPAQUE = 255
+    }
 }

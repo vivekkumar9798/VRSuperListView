@@ -2,6 +2,9 @@ package io.github.vivekkumar9798.superlist.view
 
 import android.content.Context
 import android.content.res.TypedArray
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Parcelable
 import android.util.AttributeSet
@@ -9,7 +12,12 @@ import android.util.SparseArray
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
+import androidx.annotation.IdRes
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.content.withStyledAttributes
 import androidx.core.os.BundleCompat
 import androidx.core.view.children
@@ -28,14 +36,20 @@ import io.github.vivekkumar9798.superlist.model.Edge
 import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import io.github.vivekkumar9798.superlist.model.SuperListState
 import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
+import io.github.vivekkumar9798.superlist.style.DividerVisibility
 import io.github.vivekkumar9798.superlist.view.adapter.LoadMoreFooterAdapter
 import io.github.vivekkumar9798.superlist.view.adapter.bindLoadMore
 import io.github.vivekkumar9798.superlist.view.adapter.hasIndicator
-import io.github.vivekkumar9798.superlist.view.animation.RowItemAnimator
 import io.github.vivekkumar9798.superlist.view.animation.RowEntranceAnimator
+import io.github.vivekkumar9798.superlist.view.animation.RowItemAnimator
 import io.github.vivekkumar9798.superlist.view.databinding.VrslSuperListViewBinding
 import io.github.vivekkumar9798.superlist.view.decoration.RowSpacingDecoration
+import io.github.vivekkumar9798.superlist.view.state.EmptyContent
+import io.github.vivekkumar9798.superlist.view.style.ItemStyle
+import io.github.vivekkumar9798.superlist.view.style.ItemStyler
+import io.github.vivekkumar9798.superlist.view.style.ItemTextStyle
 import io.github.vivekkumar9798.superlist.view.swipe.SwipeToDismissCallback
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,7 +75,17 @@ public class VRSuperListView @JvmOverloads constructor(
     private var errorView: View? = null
     private var topLoadMoreView: View? = null
     private var stackFromEnd = false
-    private var rowSpacing: RowSpacingDecoration? = null
+    private val rowSpacing = RowSpacingDecoration(
+        divider = null,
+        dividerHeight = 0,
+        horizontal = 0,
+        vertical = 0,
+        visibility = DividerVisibility.VISIBLE,
+    )
+    private val styler = ItemStyler(resources.displayMetrics.density)
+    private var emptyContent = EmptyContent()
+    private var ownEmptyView: View? = null
+    private var emptyEnabled = true
     private val entrance = RowEntranceAnimator()
 
     private var dataAdapter: RecyclerView.Adapter<*>? = null
@@ -116,6 +140,17 @@ public class VRSuperListView @JvmOverloads constructor(
             entrance.animation = value
         }
 
+    public var itemStyle: ItemStyle
+        get() = styler.style
+        set(value) {
+            if (styler.style == value) return
+            styler.style = value
+            if ((value.elevationDp ?: 0f) > 0f) recyclerView.clipToPadding = false
+            recreateRows()
+        }
+
+    public val dividerVisibility: DividerVisibility get() = rowSpacing.visibility
+
     public var loadMoreThreshold: Int = LoadMoreTrigger.DEFAULT_THRESHOLD
         set(value) {
             require(value >= 0) { "loadMoreThreshold must not be negative" }
@@ -142,7 +177,8 @@ public class VRSuperListView @JvmOverloads constructor(
             override fun onChildViewAttachedToWindow(view: View) {
                 bindClick(view)
                 val position = recyclerView.getChildAdapterPosition(view)
-                if (position >= dataCount()) return
+                if (position !in 0 until dataCount()) return
+                styler.apply(view)
                 entrance.onAttached(view, position, recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE)
             }
 
@@ -163,13 +199,20 @@ public class VRSuperListView @JvmOverloads constructor(
 
             val divider = getDrawable(R.styleable.VRSuperListView_vrsl_divider)
             val defaultHeight = divider?.intrinsicHeight?.coerceAtLeast(1) ?: 0
-            rowSpacing = RowSpacingDecoration(
-                divider = divider,
-                dividerHeight = size(R.styleable.VRSuperListView_vrsl_dividerHeight, defaultHeight),
-                horizontal = size(R.styleable.VRSuperListView_vrsl_horizontalSpacing, 0),
-                vertical = size(R.styleable.VRSuperListView_vrsl_verticalSpacing, 0),
+            rowSpacing.divider = divider?.mutate()
+            rowSpacing.dividerHeight = size(R.styleable.VRSuperListView_vrsl_dividerHeight, defaultHeight)
+            rowSpacing.horizontal = size(R.styleable.VRSuperListView_vrsl_horizontalSpacing, 0)
+            rowSpacing.vertical = size(R.styleable.VRSuperListView_vrsl_verticalSpacing, 0)
+            rowSpacing.visibility =
+                DividerVisibility.entries[getInt(R.styleable.VRSuperListView_vrsl_dividerVisibility, 0)]
+            recyclerView.addItemDecoration(rowSpacing)
+            emptyContent = EmptyContent(
+                title = getText(R.styleable.VRSuperListView_vrsl_emptyTitle),
+                message = getText(R.styleable.VRSuperListView_vrsl_emptyMessage),
+                icon = getResourceId(R.styleable.VRSuperListView_vrsl_emptyIcon, 0)
+                    .takeIf { it != 0 }
+                    ?.let { ContextCompat.getDrawable(context, it) },
             )
-            rowSpacing?.let(recyclerView::addItemDecoration)
 
             val padding = size(R.styleable.VRSuperListView_vrsl_listPadding, 0)
             recyclerView.setPaddingRelative(
@@ -181,6 +224,7 @@ public class VRSuperListView @JvmOverloads constructor(
             recyclerView.clipToPadding = getBoolean(R.styleable.VRSuperListView_vrsl_clipToPadding, true)
             recyclerView.scrollBarStyle =
                 getInt(R.styleable.VRSuperListView_vrsl_scrollbarStyle, View.SCROLLBARS_INSIDE_OVERLAY)
+            itemStyle = readItemStyle()
         }
         applyLayoutManager()
         render(controller.state.value)
@@ -219,6 +263,91 @@ public class VRSuperListView @JvmOverloads constructor(
     public fun setOnItemClickListener(listener: ((position: Int) -> Unit)?) {
         itemClickListener = listener
         recyclerView.children.forEach(::bindClick)
+    }
+
+    public fun setItemBackgroundColor(@ColorInt color: Int?) {
+        itemStyle = itemStyle.copy(backgroundColor = color)
+    }
+
+    public fun setItemCornerRadius(radiusDp: Float) {
+        itemStyle = itemStyle.copy(cornerRadiusDp = radiusDp)
+    }
+
+    public fun setItemStroke(@ColorInt color: Int?, widthDp: Float = 1f) {
+        itemStyle = itemStyle.copy(strokeColor = color, strokeWidthDp = widthDp)
+    }
+
+    public fun setItemElevation(elevationDp: Float) {
+        itemStyle = itemStyle.copy(elevationDp = elevationDp)
+    }
+
+    public fun setItemShadowColor(@ColorInt color: Int?) {
+        itemStyle = itemStyle.copy(shadowColor = color)
+    }
+
+    public fun setItemTextColor(@ColorInt color: Int?, @IdRes vararg viewIds: Int): Unit =
+        changeText(viewIds) { it.copy(color = color) }
+
+    public fun setItemFont(font: Typeface?, @IdRes vararg viewIds: Int): Unit =
+        changeText(viewIds) { it.copy(font = font) }
+
+    public fun setItemTextSize(sizeSp: Float?, @IdRes vararg viewIds: Int): Unit =
+        changeText(viewIds) { it.copy(sizeSp = sizeSp) }
+
+    public fun clearItemStyle() {
+        itemStyle = ItemStyle()
+    }
+
+    public fun setItemSpacing(horizontalDp: Float, verticalDp: Float): Unit = changeSpacing {
+        horizontal = px(horizontalDp)
+        vertical = px(verticalDp)
+    }
+
+    public fun setDivider(@ColorInt color: Int, heightDp: Float = 1f): Unit =
+        setDivider(ColorDrawable(color), heightDp)
+
+    public fun setDivider(drawable: Drawable?, heightDp: Float = 1f): Unit = changeSpacing {
+        divider = drawable?.mutate()
+        dividerHeight = if (drawable == null) 0 else px(heightDp)
+    }
+
+    public fun showDivider(): Unit = changeSpacing { visibility = DividerVisibility.VISIBLE }
+
+    public fun hideDivider(): Unit = changeSpacing { visibility = DividerVisibility.INVISIBLE }
+
+    public fun goneDivider(): Unit = changeSpacing { visibility = DividerVisibility.GONE }
+
+    public fun setEmptyTitle(title: CharSequence): Unit = changeEmpty { it.copy(title = title) }
+
+    public fun setEmptyMessage(message: CharSequence?): Unit = changeEmpty { it.copy(message = message) }
+
+    public fun setEmptyIcon(@DrawableRes icon: Int): Unit =
+        setEmptyIcon(ContextCompat.getDrawable(context, icon))
+
+    public fun setEmptyIcon(icon: Drawable?): Unit = changeEmpty { it.copy(icon = icon) }
+
+    public fun setEmptyButton(text: CharSequence?, onClick: (() -> Unit)?): Unit =
+        changeEmpty { it.copy(buttonText = text, onButtonClick = onClick) }
+
+    public fun setEmptyTextColor(@ColorInt color: Int): Unit = changeEmpty { it.copy(textColor = color) }
+
+    public fun setEmptyFont(font: Typeface): Unit = changeEmpty { it.copy(font = font) }
+
+    public fun setEmptyView(view: View?) {
+        emptyView?.let(binding.vrslContent::removeView)
+        emptyView = null
+        ownEmptyView = view
+        render(controller.state.value)
+    }
+
+    public fun showEmptyView() {
+        emptyEnabled = true
+        render(controller.state.value)
+    }
+
+    public fun hideEmptyView() {
+        emptyEnabled = false
+        render(controller.state.value)
     }
 
     public fun enableSwipeToDismiss(
@@ -283,8 +412,10 @@ public class VRSuperListView @JvmOverloads constructor(
         if (content == ContentState.Loading) entrance.reset()
         recyclerView.isVisible = content == ContentState.Content
         loadingView = show(loadingView, loadingLayout, content == ContentState.Loading)
-        emptyView = show(emptyView, emptyLayout, content == ContentState.Empty)
-        errorView = show(errorView, errorLayout, content is ContentState.Error, ::bindRetry)
+        emptyView = show(emptyView, emptyLayout, content == ContentState.Empty && emptyEnabled, ownEmptyView) {
+            emptyContent.bindTo(it, previous = null)
+        }
+        errorView = show(errorView, errorLayout, content is ContentState.Error, onCreate = ::bindRetry)
         if (swipeRefreshLayout.isRefreshing != state.isRefreshing) {
             swipeRefreshLayout.isRefreshing = state.isRefreshing
         }
@@ -340,9 +471,15 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun newTriggers(threshold: Int) = Edge.entries.map { LoadMoreTrigger(it, threshold) }
 
-    private fun show(current: View?, layout: Int, visible: Boolean, onCreate: (View) -> Unit = {}): View? {
+    private fun show(
+        current: View?,
+        layout: Int,
+        visible: Boolean,
+        own: View? = null,
+        onCreate: (View) -> Unit = {},
+    ): View? {
         if (current == null && !visible) return null
-        val view = current ?: LayoutInflater.from(context).inflate(layout, binding.vrslContent, false).also {
+        val view = current ?: (own ?: inflate(layout)).also {
             binding.vrslContent.addView(it)
             it.updateLayoutParams<LayoutParams> { fillParent() }
             onCreate(it)
@@ -350,6 +487,39 @@ public class VRSuperListView @JvmOverloads constructor(
         view.isVisible = visible
         return view
     }
+
+    private fun changeText(viewIds: IntArray, change: (ItemTextStyle) -> ItemTextStyle) {
+        itemStyle = if (viewIds.isEmpty()) {
+            itemStyle.copy(text = change(itemStyle.text))
+        } else {
+            val changed = viewIds.associateWith { change(itemStyle.textById[it] ?: ItemTextStyle()) }
+            itemStyle.copy(textById = itemStyle.textById + changed)
+        }
+    }
+
+    private fun changeSpacing(change: RowSpacingDecoration.() -> Unit) {
+        rowSpacing.change()
+        recyclerView.invalidateItemDecorations()
+    }
+
+    private fun changeEmpty(change: (EmptyContent) -> EmptyContent) {
+        val previous = emptyContent
+        emptyContent = change(previous)
+        emptyView?.let { emptyContent.bindTo(it, previous) }
+    }
+
+    private fun recreateRows() {
+        val adapter = recyclerView.adapter ?: return
+        val position = recyclerView.layoutManager?.onSaveInstanceState()
+        recyclerView.adapter = adapter
+        recyclerView.recycledViewPool.clear()
+        recyclerView.layoutManager?.onRestoreInstanceState(position)
+    }
+
+    private fun px(dp: Float): Int = (dp * resources.displayMetrics.density).roundToInt()
+
+    private fun inflate(layout: Int): View =
+        LayoutInflater.from(context).inflate(layout, binding.vrslContent, false)
 
     private fun bindRetry(error: View) {
         val button = error.findViewById<View>(R.id.vrsl_retry)
@@ -374,7 +544,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun onDataChanged() {
         controller.itemsChanged(isEmpty = dataCount() == 0)
-        if (rowSpacing?.hasRowGap == true) recyclerView.invalidateItemDecorations()
+        if (rowSpacing.hasRowGap) recyclerView.invalidateItemDecorations()
     }
 
     private fun dataCount(): Int = dataAdapter?.itemCount ?: 0
@@ -387,6 +557,25 @@ public class VRSuperListView @JvmOverloads constructor(
             GridLayout(spanCount)
         }
         if (position != null && position >= 0) recyclerView.scrollToPosition(position)
+    }
+
+    private fun TypedArray.readItemStyle(): ItemStyle {
+        fun color(index: Int) = if (hasValue(index)) getColor(index, 0) else null
+        fun dp(index: Int) =
+            if (hasValue(index)) getDimension(index, 0f) / resources.displayMetrics.density else null
+        val font = getResourceId(R.styleable.VRSuperListView_vrsl_itemFont, 0)
+        return ItemStyle(
+            backgroundColor = color(R.styleable.VRSuperListView_vrsl_itemBackgroundColor),
+            cornerRadiusDp = dp(R.styleable.VRSuperListView_vrsl_itemCornerRadius),
+            strokeColor = color(R.styleable.VRSuperListView_vrsl_itemStrokeColor),
+            strokeWidthDp = dp(R.styleable.VRSuperListView_vrsl_itemStrokeWidth) ?: 1f,
+            elevationDp = dp(R.styleable.VRSuperListView_vrsl_itemElevation),
+            shadowColor = color(R.styleable.VRSuperListView_vrsl_itemShadowColor),
+            text = ItemTextStyle(
+                color = color(R.styleable.VRSuperListView_vrsl_itemTextColor),
+                font = if (font == 0) null else ResourcesCompat.getFont(context, font),
+            ),
+        )
     }
 
     private fun TypedArray.size(index: Int, default: Int) = getDimensionPixelSize(index, default)

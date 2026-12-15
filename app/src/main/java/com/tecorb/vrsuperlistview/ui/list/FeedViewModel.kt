@@ -32,6 +32,11 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         loadFirstPage()
     }
 
+    fun loadServices() {
+        repository.empty = false
+        reload()
+    }
+
     fun loadFirstPage() {
         loading?.cancel()
         loading = viewModelScope.launch {

@@ -1,5 +1,6 @@
 package com.tecorb.vrsuperlistview.ui.list
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.widget.ImageView
 import android.widget.TextView
@@ -21,6 +22,7 @@ import com.tecorb.vrsuperlistview.databinding.ItemPostCardBinding
 import com.tecorb.vrsuperlistview.ui.common.applyScreenInsets
 import com.tecorb.vrsuperlistview.ui.home.EXTRA_GRID
 import io.github.vivekkumar9798.superlist.model.Edge
+import io.github.vivekkumar9798.superlist.style.DividerVisibility
 import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
 import kotlinx.coroutines.launch
 
@@ -28,6 +30,8 @@ class XmlListActivity : AppCompatActivity() {
     val viewModel: FeedViewModel by viewModels()
     lateinit var binding: ActivityXmlListBinding
         private set
+
+    private var look = CardLook.SHADOW
 
     private val adapter = BindingListAdapter<Post, ViewBinding>(
         idOf = { it.id },
@@ -68,10 +72,36 @@ class XmlListActivity : AppCompatActivity() {
                 true
             }
         }
+        binding.list.setEmptyTitle(getString(R.string.empty_title))
+        binding.list.setEmptyMessage(getString(R.string.empty_message))
+        binding.list.setEmptyIcon(R.drawable.ic_empty)
+        binding.list.setEmptyButton(getString(R.string.empty_button), viewModel::loadServices)
+        showLook()
         setUpToolbar()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.posts.collect(adapter::submitList) }
         }
+    }
+
+    private fun showLook() {
+        val stroke = if (look.stroke == 0) null else getColor(look.stroke)
+        with(binding.list) {
+            setItemBackgroundColor(getColor(look.background))
+            setItemCornerRadius(look.cornerDp)
+            setItemElevation(look.elevationDp)
+            setItemStroke(stroke)
+            setItemFont(if (look.serif) Typeface.SERIF else null)
+            setItemTextColor(getColor(look.title), R.id.title)
+        }
+    }
+
+    private fun showNextDivider() = with(binding.list) {
+        when (dividerVisibility) {
+            DividerVisibility.GONE -> showDivider()
+            DividerVisibility.VISIBLE -> hideDivider()
+            DividerVisibility.INVISIBLE -> goneDivider()
+        }
+        Toast.makeText(context, dividerVisibility.name, Toast.LENGTH_SHORT).show()
     }
 
     private fun showTitle() =
@@ -88,6 +118,11 @@ class XmlListActivity : AppCompatActivity() {
                     Toast.makeText(this, binding.list.itemAnimation.name, Toast.LENGTH_SHORT).show()
                     viewModel.reload()
                 }
+                R.id.look -> {
+                    look = look.next()
+                    showLook()
+                }
+                R.id.divider -> showNextDivider()
                 R.id.grid -> {
                     binding.list.spanCount = if (binding.list.spanCount == 1) 2 else 1
                     showTitle()

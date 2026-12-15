@@ -7,10 +7,15 @@ import com.tecorb.vrsuperlistview.data.FakeContent
 import com.tecorb.vrsuperlistview.data.FakeRepository
 import com.tecorb.vrsuperlistview.data.Message
 import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.model.ContentState
 import io.github.vivekkumar9798.superlist.model.Edge
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -19,6 +24,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val controller = SuperListController()
     private val mutableMessages = MutableStateFlow<List<Message>>(emptyList())
     val messages: StateFlow<List<Message>> = mutableMessages
+    val items: Flow<List<ChatItem>> = messages.map { it.toChatItems(application) }.flowOn(Dispatchers.Default)
     private var page = 1
 
     init {
@@ -47,6 +53,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: IOException) {
                 controller.loadMoreFailed(Edge.TOP, e)
             }
+        }
+    }
+
+    fun send(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || controller.state.value.content == ContentState.Loading) return
+        mutableMessages.update {
+            it + Message((it.lastOrNull()?.id ?: 0) + 1, trimmed, isMine = true, System.currentTimeMillis())
         }
     }
 

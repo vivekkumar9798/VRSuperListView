@@ -1,19 +1,22 @@
 package com.tecorb.vrsuperlistview.ui.chat
 
 import android.os.Bundle
+import android.view.View
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewbinding.ViewBinding
 import com.tecorb.vrsuperlistview.R
-import com.tecorb.vrsuperlistview.data.Message
 import com.tecorb.vrsuperlistview.databinding.ActivityXmlChatBinding
 import com.tecorb.vrsuperlistview.databinding.ItemChatLeftBinding
 import com.tecorb.vrsuperlistview.databinding.ItemChatRightBinding
-import com.tecorb.vrsuperlistview.ui.common.applyScreenInsets
+import com.tecorb.vrsuperlistview.ui.common.applyChatInsets
 import io.github.vivekkumar9798.superlist.model.Edge
 import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
 import kotlinx.coroutines.launch
@@ -23,9 +26,11 @@ class XmlChatActivity : AppCompatActivity() {
     lateinit var binding: ActivityXmlChatBinding
         private set
 
-    private val adapter = BindingListAdapter<Message, ViewBinding>(
-        idOf = { it.id },
-        typeOf = { if (it.isMine) MINE else THEIRS },
+    private var sending = false
+
+    private val adapter = BindingListAdapter<ChatItem, ViewBinding>(
+        idOf = { it.message.id },
+        typeOf = { if (it.message.isMine) MINE else THEIRS },
         inflate = { inflater, parent, type ->
             if (type == MINE) {
                 ItemChatRightBinding.inflate(inflater, parent, false)
@@ -33,10 +38,18 @@ class XmlChatActivity : AppCompatActivity() {
                 ItemChatLeftBinding.inflate(inflater, parent, false)
             }
         },
-        bind = { row, message ->
+        bind = { row, item ->
             when (row) {
-                is ItemChatRightBinding -> row.message.text = message.text
-                is ItemChatLeftBinding -> row.message.text = message.text
+                is ItemChatRightBinding -> {
+                    val shape = if (item.endsGroup) R.drawable.bg_bubble_right_end else R.drawable.bg_bubble
+                    row.bubble.setBackgroundResource(shape)
+                    show(item, row.root, row.day, row.message, row.time)
+                }
+                is ItemChatLeftBinding -> {
+                    val shape = if (item.endsGroup) R.drawable.bg_bubble_left_end else R.drawable.bg_bubble
+                    row.bubble.setBackgroundResource(shape)
+                    show(item, row.root, row.day, row.message, row.time)
+                }
             }
         },
     )
@@ -46,8 +59,7 @@ class XmlChatActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityXmlChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        applyScreenInsets(binding.root, binding.list)
-        binding.toolbar.setTitle(R.string.xml_chat)
+        applyChatInsets(binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
 
         with(binding.list) {
@@ -57,8 +69,26 @@ class XmlChatActivity : AppCompatActivity() {
             setOnLoadMoreListener(Edge.TOP) { viewModel.loadOlder() }
         }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.messages.collect(adapter::submitList) }
+            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.items.collect(::showItems) }
         }
+        binding.send.setOnClickListener {
+            sending = true
+            viewModel.send(binding.input.text.toString())
+            binding.input.text.clear()
+        }
+    }
+
+    private fun showItems(items: List<ChatItem>) = adapter.submitList(items) {
+        if (sending && items.isNotEmpty()) binding.list.recyclerView.scrollToPosition(items.lastIndex)
+        sending = false
+    }
+
+    private fun show(item: ChatItem, root: View, day: TextView, message: TextView, time: TextView) {
+        root.updatePadding(top = if (item.startsGroup) resources.getDimensionPixelSize(R.dimen.chat_group_gap) else 0)
+        day.isVisible = item.day != null
+        day.text = item.day
+        message.text = item.message.text
+        time.text = item.time
     }
 
     private companion object {

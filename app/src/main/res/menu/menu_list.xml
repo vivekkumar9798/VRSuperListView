@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/animation" android:title="@string/next_animation" />
+    <item android:id="@+id/look" android:title="@string/next_look" />
+    <item android:id="@+id/divider" android:title="@string/next_divider" />
     <item android:id="@+id/grid" android:title="@string/grid" />
     <item android:id="@+id/empty" android:title="@string/empty" />
     <item android:id="@+id/error" android:title="@string/error" />

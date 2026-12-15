@@ -21,8 +21,26 @@
 
         <attr name="vrsl_divider" format="reference|color" />
         <attr name="vrsl_dividerHeight" format="dimension" />
+        <attr name="vrsl_dividerVisibility">
+            <enum name="visible" value="0" />
+            <enum name="invisible" value="1" />
+            <enum name="gone" value="2" />
+        </attr>
         <attr name="vrsl_horizontalSpacing" format="dimension" />
         <attr name="vrsl_verticalSpacing" format="dimension" />
+
+        <attr name="vrsl_itemBackgroundColor" format="color" />
+        <attr name="vrsl_itemCornerRadius" format="dimension" />
+        <attr name="vrsl_itemStrokeColor" format="color" />
+        <attr name="vrsl_itemStrokeWidth" format="dimension" />
+        <attr name="vrsl_itemElevation" format="dimension" />
+        <attr name="vrsl_itemShadowColor" format="color" />
+        <attr name="vrsl_itemTextColor" format="color" />
+        <attr name="vrsl_itemFont" format="reference" />
+
+        <attr name="vrsl_emptyIcon" format="reference" />
+        <attr name="vrsl_emptyTitle" format="string" />
+        <attr name="vrsl_emptyMessage" format="string" />
 
         <attr name="vrsl_listPadding" format="dimension" />
         <attr name="vrsl_listPaddingTop" format="dimension" />

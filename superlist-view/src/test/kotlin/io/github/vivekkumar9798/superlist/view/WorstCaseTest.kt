@@ -1,5 +1,6 @@
 package io.github.vivekkumar9798.superlist.view
 
+import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -160,12 +161,13 @@ class WorstCaseTest {
             list.spanCount = if (seed % 2 == 0) 2 else 1
             Edge.entries.forEach { edge -> list.setOnLoadMoreListener(edge) { } }
             list.enableSwipeToDismiss { true }
+            list.setDivider(Color.RED, heightDp = 2f)
             list.controller.showLoading()
             fresh.submitList(data)
             list.controller.showItems(isEmpty = false)
             repeat(250) {
                 val page = List(random.nextInt(0, 8)) { Row(nextId++) }
-                when (random.nextInt(12)) {
+                when (random.nextInt(15)) {
                     0 -> list.controller.beginRefresh()
                     1 -> list.controller.showError()
                     2 -> { data = page; fresh.submitList(data); list.controller.showItems(data.isEmpty()) }
@@ -177,6 +179,9 @@ class WorstCaseTest {
                     8 -> if (data.isNotEmpty()) list.recyclerView.scrollToPosition(random.nextInt(data.size))
                     9 -> list.recyclerView.scrollBy(0, random.nextInt(-800, 800))
                     10 -> Edge.entries.forEach { list.controller.retryLoadMore(it) }
+                    12 -> list.setItemElevation(random.nextInt(6).toFloat())
+                    13 -> listOf(list::showDivider, list::hideDivider, list::goneDivider).random(random)()
+                    14 -> if (random.nextBoolean()) list.hideEmptyView() else list.showEmptyView()
                     11 -> { data = data.map { if (random.nextBoolean()) it.copy(text = "edited") else it }; fresh.submitList(data) }
                 }
                 if (random.nextInt(3) == 0) idle()

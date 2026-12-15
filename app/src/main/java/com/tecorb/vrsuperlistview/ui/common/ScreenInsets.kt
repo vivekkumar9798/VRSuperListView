@@ -15,3 +15,12 @@ fun applyScreenInsets(root: View, list: VRSuperListView) {
         insets
     }
 }
+
+fun applyChatInsets(root: View) {
+    ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+        view.updatePadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
+        insets
+    }
+}

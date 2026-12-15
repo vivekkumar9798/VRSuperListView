@@ -5,6 +5,7 @@ import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import com.tecorb.vrsuperlistview.R
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -26,11 +27,13 @@ data class Post(
     val rating: Double,
 )
 
-data class Message(val id: Int, val text: String, val isMine: Boolean)
+data class Message(val id: Int, val text: String, val isMine: Boolean, val sentAt: Long)
 
 fun ItemAnimation.next(): ItemAnimation = ItemAnimation.entries[(ordinal + 1) % ItemAnimation.entries.size]
 
 object FakeContent {
+    private const val CHAT_SIZE = 60
+
     fun posts(context: Context): List<Post> = read(context, "services.json") {
         Post(
             id = it.getInt("id"),
@@ -43,7 +46,14 @@ object FakeContent {
     }
 
     fun messages(context: Context): List<Message> = read(context, "chat.json") {
-        Message(it.getInt("id"), it.getString("text"), it.getBoolean("mine"))
+        val id = it.getInt("id")
+        Message(id, it.getString("text"), it.getBoolean("mine"), sentAt(id))
+    }
+
+    private fun sentAt(id: Int): Long {
+        val daysAgo = if (id <= 20) 2 else if (id <= 42) 1 else 0
+        return System.currentTimeMillis() - TimeUnit.DAYS.toMillis(daysAgo.toLong()) -
+            TimeUnit.MINUTES.toMillis(2L * (CHAT_SIZE - id))
     }
 
     private fun <T> read(context: Context, file: String, parse: (JSONObject) -> T): List<T> {

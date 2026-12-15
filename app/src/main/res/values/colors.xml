@@ -11,4 +11,14 @@
     <color name="pink">#FFBE185D</color>
     <color name="orange">#FFC2410C</color>
     <color name="star">#FFF59E0B</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_title">#1C1B20</color>
+    <color name="card_tinted">#E4E1FF</color>
+    <color name="chat_background">#EFEDF8</color>
+    <color name="bubble_theirs">#FFFFFF</color>
+    <color name="bubble_theirs_text">#1C1B20</color>
+    <color name="chat_meta">#6B6878</color>
+    <color name="chat_meta_mine">#D9D6FF</color>
+    <color name="read_tick">#8BE9FD</color>
+    <color name="online">#16A34A</color>
 </resources>

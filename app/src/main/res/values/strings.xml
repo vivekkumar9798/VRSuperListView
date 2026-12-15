@@ -17,5 +17,16 @@
     <string name="chat_subtitle">Older messages load on top</string>
     <string name="price">₹%1$d</string>
     <string name="next_animation">Next animation</string>
+    <string name="next_look">Next card style</string>
+    <string name="next_divider">Divider: show, hide, gone</string>
+    <string name="empty_title">No services yet</string>
+    <string name="empty_message">Pull down or tap the button to load them</string>
+    <string name="empty_button">Load services</string>
+    <string name="chat_name">Home Care Support</string>
+    <string name="chat_initials">HC</string>
+    <string name="chat_online">Online</string>
+    <string name="chat_hint">Type a message</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_read">Read</string>
     <string name="back">Back</string>
 </resources>

@@ -22,9 +22,11 @@
             </intent-filter>
         </activity>
         <activity android:name=".ui.list.XmlListActivity" />
-        <activity android:name=".ui.chat.XmlChatActivity" />
+        <activity android:name=".ui.chat.XmlChatActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.list.ComposeListActivity" />
-        <activity android:name=".ui.chat.ComposeChatActivity" />
+        <activity android:name=".ui.chat.ComposeChatActivity"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>
