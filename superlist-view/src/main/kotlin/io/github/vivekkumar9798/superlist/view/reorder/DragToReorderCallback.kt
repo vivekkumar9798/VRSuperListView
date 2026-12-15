@@ -7,8 +7,8 @@ internal class DragToReorderCallback(
     private val dataCount: () -> Int,
     private val directions: () -> Int,
     private val canStart: () -> Boolean,
-    private val canDrag: (Int) -> Boolean,
-    private val onMove: (from: Int, to: Int) -> Boolean,
+    val canDrag: (Int) -> Boolean,
+    val moveRow: (from: Int, to: Int) -> Boolean,
 ) : ItemTouchHelper.Callback() {
 
     private var waitsForData = false
@@ -33,7 +33,7 @@ internal class DragToReorderCallback(
         val rows = 0 until dataCount()
         if (waitsForData || from !in rows || to !in rows) return false
         waitsForData = true
-        val moved = onMove(from, to)
+        val moved = moveRow(from, to)
         if (!moved) waitsForData = false
         return moved
     }

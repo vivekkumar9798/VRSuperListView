@@ -175,7 +175,7 @@ BindingListAdapter<Message, ViewBinding>(
 | `vrsl_showScrollBar` | Show the bar at the side while scrolling | true |
 | `vrsl_horizontalSpacing`, `vrsl_verticalSpacing` | Gaps between items | 0 |
 | `vrsl_listPadding`, and `Top`, `Bottom`, `Start`, `End` | Padding of the list | 0 |
-| `vrsl_clipToPadding` | Clip rows at the padding | true |
+| `vrsl_clipToPadding` | Clip rows at the padding | true, or false when rows have a shadow |
 | `vrsl_scrollbarStyle` | `insideOverlay`, `insideInset`, `outsideOverlay`, `outsideInset` | `insideOverlay` |
 
 `recyclerView` and `swipeRefreshLayout` are available for anything else.
@@ -248,7 +248,8 @@ XML, on `VRSuperListView`. Sizes are in dp, text in sp.
 | `clearItemStyle()` | Back to the look in the row layout |
 | `setDivider(color, dp)` | Line between rows |
 | `showDivider()`, `hideDivider()`, `goneDivider()` | Draw it, keep only its space, or remove both |
-| `showScrollBar()`, `hideScrollBar()` | The bar at the side |
+| `showScrollBar()`, `hideScrollBar()` | The bar at the side, or at the bottom of a horizontal list |
+| `setListClipToPadding(clip)` | Clip rows at the padding. Your choice is kept when the shadow changes |
 
 ```kotlin
 list.setItemBackgroundColor(Color.WHITE)
@@ -328,6 +329,18 @@ Rows can animate in the first time they are seen. Rows that appear together star
 - Compose: `itemAnimation = ItemAnimation.SLIDE_UP`
 
 In Compose, setting an animation also animates rows that move or leave, so do not add `Modifier.animateItem()` yourself. The system setting that turns animations off is respected.
+
+## Accessibility
+
+Swipe and drag also work without a gesture. TalkBack and other services offer them as row actions: **Remove**, **Move up** and **Move down** (**Move back** and **Move forward** in grids and horizontal lists). They call the same callbacks as the gesture.
+
+- To change the words, define the same string names in your app: `vrsl_remove`, `vrsl_move_up`, `vrsl_move_down`, `vrsl_move_back`, `vrsl_move_forward` for XML, and `vrslc_remove`, `vrslc_move_up`, `vrslc_move_down` for Compose.
+- In Compose, a row with actions is read as one item. In UI tests, find a `testTag` inside such a row with `useUnmergedTree = true`.
+- In Compose, if the whole row is clickable, put the actions on the clickable part:
+
+```kotlin
+PostRow(post, Modifier.clickable { open(post) }.superListRowActions())
+```
 
 ## Logs
 

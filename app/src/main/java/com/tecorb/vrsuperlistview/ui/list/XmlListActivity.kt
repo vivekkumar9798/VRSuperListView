@@ -13,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewbinding.ViewBinding
+import com.tecorb.vrsuperlistview.BuildConfig
 import com.tecorb.vrsuperlistview.R
 import com.tecorb.vrsuperlistview.data.Post
 import com.tecorb.vrsuperlistview.data.next
@@ -59,7 +60,7 @@ class XmlListActivity : AppCompatActivity() {
         applyScreenInsets(binding.root, binding.list)
         with(binding.list) {
             controller = viewModel.controller
-            enableLogs()
+            if (BuildConfig.DEBUG) enableLogs()
             if (intent.getBooleanExtra(EXTRA_GRID, false)) spanCount = 2
             setAdapter(adapter)
             setOnRefreshListener { viewModel.loadFirstPage() }

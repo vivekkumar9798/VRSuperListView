@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -21,9 +22,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import io.github.vivekkumar9798.superlist.compose.R
+import io.github.vivekkumar9798.superlist.compose.accessibility.LocalRowActions
+import io.github.vivekkumar9798.superlist.compose.accessibility.rowActions
 import io.github.vivekkumar9798.superlist.compose.log.LoggedRow
 import io.github.vivekkumar9798.superlist.compose.paging.LoadMoreKey
 import io.github.vivekkumar9798.superlist.compose.paging.Viewport
@@ -105,25 +111,42 @@ public fun <T : Any> VRSuperList(
         slots = ListSlots(loading, empty, error, loadMore),
         canLoadMore = positioned,
     ) { rows, entrance, footer ->
-        val reorder = rememberReorderState(
-            listState = listState,
-            canDrag = { index -> canDrag(rows[index]) },
-            onMove = onMove?.let { move ->
-                { from, to ->
-                    val source = rows.sourceIndex(from)
-                    val target = rows.sourceIndex(to)
-                    move(source, target)
-                    controller.log(SuperListEvent.ItemMoved(source, target))
+        val moveRow: ((Int, Int) -> Unit)? = onMove?.let { move ->
+            { from, to ->
+                val source = rows.sourceIndex(from)
+                val target = rows.sourceIndex(to)
+                move(source, target)
+                controller.log(SuperListEvent.ItemMoved(source, target))
+            }
+        }
+        val reorder = rememberReorderState(listState, { index -> canDrag(rows[index]) }, moveRow)
+        val upLabel = stringResource(R.string.vrslc_move_up)
+        val downLabel = stringResource(R.string.vrslc_move_down)
+        fun moves(index: Int): List<CustomAccessibilityAction> {
+            if (moveRow == null || !canDrag(rows[index])) return emptyList()
+            fun action(label: String, targets: IntProgression) = targets.firstOrNull { canDrag(rows[it]) }?.let { target ->
+                CustomAccessibilityAction(label) {
+                    moveRow(index, target)
+                    true
                 }
-            },
-        )
+            }
+            return listOfNotNull(
+                action(upLabel, index - 1 downTo 0),
+                action(downLabel, index + 1..rows.lastIndex),
+            )
+        }
         val slides = LocalSlidingRows.current
         val row: @Composable LazyItemScope.(Int) -> Unit = { index ->
             val item = rows[index]
             val line = divider.takeIf { index < rows.lastIndex }
             val content: @Composable () -> Unit = {
                 val source = rows.sourceIndex(index)
-                LoggedRow(controller, source, item) { Box { itemContent(source, item) } }
+                val actions = moves(index)
+                CompositionLocalProvider(LocalRowActions provides actions) {
+                    LoggedRow(controller, source, item) {
+                        Box(Modifier.rowActions(actions)) { itemContent(source, item) }
+                    }
+                }
                 if (line != null) Divider(dividerVisibility, line)
             }
             val dragged = reorder?.draggedKey == key(item)

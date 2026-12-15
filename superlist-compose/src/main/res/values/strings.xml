@@ -4,4 +4,7 @@
     <string name="vrslc_error">Something went wrong</string>
     <string name="vrslc_retry">Try again</string>
     <string name="vrslc_loading">Loading</string>
+    <string name="vrslc_remove">Remove</string>
+    <string name="vrslc_move_up">Move up</string>
+    <string name="vrslc_move_down">Move down</string>
 </resources>

@@ -103,4 +103,35 @@ class LiveListTest {
         rule.waitForIdle()
         assertEquals(20, listState.firstVisibleItemIndex)
     }
+
+    @Test fun `rows that arrive a moment late keep the place and never show empty`() {
+        var items by mutableStateOf(emptyList<Int>())
+        val listState = LazyListState(50, 0)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            VRSuperList(
+                items = items,
+                key = { it },
+                modifier = Modifier.size(300.dp, 400.dp),
+                controller = controller,
+                listState = listState,
+                empty = { Text("Nothing") },
+            ) { _, item -> Text("Row $item", Modifier.fillMaxWidth().height(50.dp)) }
+        }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithText("Nothing").assertDoesNotExist()
+        rule.runOnUiThread { items = (0..99).toList() }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(50, listState.firstVisibleItemIndex)
+        rule.onNodeWithText("Row 50").assertIsDisplayed()
+    }
+
+    @Test fun `a list that stays without rows becomes empty`() {
+        rule.setContent {
+            VRSuperList(emptyList<Int>(), { it }, controller = controller, empty = { Text("Nothing") }) { _, _ -> }
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithText("Nothing").assertIsDisplayed()
+    }
 }

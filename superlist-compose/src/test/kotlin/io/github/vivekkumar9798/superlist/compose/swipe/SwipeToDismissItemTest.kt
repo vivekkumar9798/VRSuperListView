@@ -37,7 +37,7 @@ class SwipeToDismissItemTest {
     }
 
     private fun swipe(tag: String) {
-        rule.onNodeWithTag(tag).performTouchInput { swipeLeft() }
+        rule.onNodeWithTag(tag, useUnmergedTree = true).performTouchInput { swipeLeft() }
         rule.waitForIdle()
     }
 
@@ -45,7 +45,7 @@ class SwipeToDismissItemTest {
         setItem()
         swipe("row")
         assertEquals(1, calls)
-        rule.onNodeWithTag("row").assertLeftPositionInRootIsEqualTo(0.dp)
+        rule.onNodeWithTag("row", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(0.dp)
         swipe("row")
         assertEquals(2, calls)
     }
@@ -73,7 +73,7 @@ class SwipeToDismissItemTest {
         items = listOf(1, 2, 3)
         rule.waitForIdle()
         rule.onNodeWithText("Row 2").assertIsDisplayed()
-        rule.onNodeWithTag("row2").assertLeftPositionInRootIsEqualTo(0.dp)
+        rule.onNodeWithTag("row2", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(0.dp)
         assertEquals(1, calls)
     }
 }

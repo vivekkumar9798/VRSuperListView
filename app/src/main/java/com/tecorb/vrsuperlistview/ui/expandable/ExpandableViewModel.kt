@@ -2,6 +2,7 @@ package com.tecorb.vrsuperlistview.ui.expandable
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.tecorb.vrsuperlistview.BuildConfig
 import com.tecorb.vrsuperlistview.data.Category
 import com.tecorb.vrsuperlistview.data.FakeContent
 import com.tecorb.vrsuperlistview.data.ServiceSection
@@ -13,7 +14,7 @@ class ExpandableViewModel(application: Application) : AndroidViewModel(applicati
     val sections: List<ServiceSection> = FakeContent.sections(application)
     val expansion = ExpansionState(initiallyExpanded = setOf(Category.PLUMBING))
     val controller = SuperListController().apply {
-        enableLogs()
+        if (BuildConfig.DEBUG) enableLogs()
         showItems(isEmpty = sections.isEmpty())
     }
 

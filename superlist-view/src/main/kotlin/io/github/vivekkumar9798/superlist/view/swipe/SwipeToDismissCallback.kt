@@ -7,8 +7,8 @@ internal class SwipeToDismissCallback(
     private val dataCount: () -> Int,
     private val isHorizontal: () -> Boolean,
     private val canStart: () -> Boolean,
-    private val canDismiss: (Int) -> Boolean,
-    private val onDismiss: (Int) -> Boolean,
+    val canDismiss: (Int) -> Boolean,
+    val onDismiss: (Int) -> Boolean,
 ) : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.START or ItemTouchHelper.END) {
 
     override fun getSwipeDirs(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {

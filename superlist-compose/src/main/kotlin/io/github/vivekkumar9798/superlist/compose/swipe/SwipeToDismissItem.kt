@@ -6,6 +6,7 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,6 +17,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import io.github.vivekkumar9798.superlist.compose.R
+import io.github.vivekkumar9798.superlist.compose.accessibility.LocalRowActions
+import io.github.vivekkumar9798.superlist.compose.accessibility.rowActions
 import io.github.vivekkumar9798.superlist.compose.log.LocalDismissLog
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
@@ -35,6 +41,13 @@ public fun SwipeToDismissItem(
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentLog by rememberUpdatedState(LocalDismissLog.current)
 
+    val removeLabel = stringResource(R.string.vrslc_remove)
+    val inherited = LocalRowActions.current
+    val actions = remember(inherited, removeLabel, enabled) {
+        val remove = CustomAccessibilityAction(removeLabel) { currentOnDismiss().also { currentLog(it) } }
+        if (enabled) inherited + remove else inherited
+    }
+
     var width by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(state) {
@@ -52,9 +65,9 @@ public fun SwipeToDismissItem(
     SwipeToDismissBox(
         state = state,
         backgroundContent = background,
-        modifier = modifier.onSizeChanged { width = it.width },
+        modifier = modifier.onSizeChanged { width = it.width }.rowActions(actions),
         gesturesEnabled = enabled,
-        content = content,
+        content = { CompositionLocalProvider(LocalRowActions provides actions) { content() } },
     )
 }
 

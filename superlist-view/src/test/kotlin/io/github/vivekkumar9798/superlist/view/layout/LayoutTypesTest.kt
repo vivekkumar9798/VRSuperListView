@@ -5,6 +5,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import io.github.vivekkumar9798.superlist.model.Edge
 import io.github.vivekkumar9798.superlist.model.LoadMoreState
+import io.github.vivekkumar9798.superlist.view.R
 import io.github.vivekkumar9798.superlist.view.VRSuperListView
 import io.github.vivekkumar9798.superlist.view.idle
 import io.github.vivekkumar9798.superlist.view.jumpTo
@@ -20,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
@@ -136,5 +138,35 @@ class LayoutTypesTest {
         assertEquals(listOf(0 to 1), moves)
         list.disableDragToReorder()
         assertNull(list.dragCallback)
+    }
+
+    @Test fun `scroll bar follows the direction of the list`() {
+        val list = VRSuperListView(newActivity())
+        fun bars() = list.recyclerView.isVerticalScrollBarEnabled to list.recyclerView.isHorizontalScrollBarEnabled
+        assertEquals(true to false, bars())
+        list.isHorizontal = true
+        assertEquals(false to true, bars())
+        list.hideScrollBar()
+        assertEquals(false to false, bars())
+        list.isHorizontal = false
+        assertEquals(false to false, bars())
+        list.showScrollBar()
+        assertEquals(true to false, bars())
+    }
+
+    @Test fun `shadow keeps a chosen clipToPadding`() {
+        val attrs = Robolectric.buildAttributeSet().addAttribute(R.attr.vrsl_clipToPadding, "true").build()
+        val fromXml = VRSuperListView(newActivity(), attrs)
+        fromXml.setItemElevation(4f)
+        assertEquals(true, fromXml.recyclerView.clipToPadding)
+
+        val fromCode = VRSuperListView(newActivity())
+        fromCode.setItemElevation(4f)
+        assertEquals(false, fromCode.recyclerView.clipToPadding)
+        fromCode.setItemElevation(0f)
+        assertEquals(true, fromCode.recyclerView.clipToPadding)
+        fromCode.setListClipToPadding(true)
+        fromCode.setItemElevation(4f)
+        assertEquals(true, fromCode.recyclerView.clipToPadding)
     }
 }

@@ -43,6 +43,8 @@ import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import io.github.vivekkumar9798.superlist.model.SuperListState
 import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
 import io.github.vivekkumar9798.superlist.style.DividerVisibility
+import io.github.vivekkumar9798.superlist.view.accessibility.RowAction
+import io.github.vivekkumar9798.superlist.view.accessibility.RowActionsDelegate
 import io.github.vivekkumar9798.superlist.view.adapter.LoadMoreFooterAdapter
 import io.github.vivekkumar9798.superlist.view.adapter.bindLoadMore
 import io.github.vivekkumar9798.superlist.view.adapter.hasIndicator
@@ -120,6 +122,8 @@ public class VRSuperListView @JvmOverloads constructor(
     private var collecting: Job? = null
     private var checkPosted = false
     private var pendingPosition: Int? = null
+    private var chosenClipToPadding: Boolean? = null
+    private var hasScrollBar = true
     private val edgeCheck = Runnable {
         checkPosted = false
         checkEdges()
@@ -201,7 +205,7 @@ public class VRSuperListView @JvmOverloads constructor(
         set(value) {
             if (styler.style == value) return
             styler.style = value
-            if ((value.elevationDp ?: 0f) > 0f) recyclerView.clipToPadding = false
+            applyClipToPadding()
             recreateRows()
         }
 
@@ -247,6 +251,7 @@ public class VRSuperListView @JvmOverloads constructor(
             }
         })
         recyclerView.addOnItemTouchListener(stickyHeader)
+        recyclerView.setAccessibilityDelegateCompat(RowActionsDelegate(recyclerView, ::rowActions))
         context.withStyledAttributes(attrs, R.styleable.VRSuperListView, defStyleAttr) {
             loadingLayout = getResourceId(R.styleable.VRSuperListView_vrsl_loadingLayout, loadingLayout)
             emptyLayout = getResourceId(R.styleable.VRSuperListView_vrsl_emptyLayout, emptyLayout)
@@ -284,7 +289,10 @@ public class VRSuperListView @JvmOverloads constructor(
                 size(R.styleable.VRSuperListView_vrsl_listPaddingEnd, padding),
                 size(R.styleable.VRSuperListView_vrsl_listPaddingBottom, padding),
             )
-            recyclerView.clipToPadding = getBoolean(R.styleable.VRSuperListView_vrsl_clipToPadding, true)
+            if (hasValue(R.styleable.VRSuperListView_vrsl_clipToPadding)) {
+                chosenClipToPadding = getBoolean(R.styleable.VRSuperListView_vrsl_clipToPadding, true)
+            }
+            applyClipToPadding()
             recyclerView.scrollBarStyle =
                 getInt(R.styleable.VRSuperListView_vrsl_scrollbarStyle, View.SCROLLBARS_INSIDE_OVERLAY)
             itemStyle = readItemStyle()
@@ -361,12 +369,19 @@ public class VRSuperListView @JvmOverloads constructor(
     public fun setItemTextSize(sizeSp: Float?, @IdRes vararg viewIds: Int): Unit =
         changeText(viewIds) { it.copy(sizeSp = sizeSp) }
 
+    public fun setListClipToPadding(clip: Boolean) {
+        chosenClipToPadding = clip
+        applyClipToPadding()
+    }
+
     public fun showScrollBar() {
-        recyclerView.isVerticalScrollBarEnabled = true
+        hasScrollBar = true
+        applyScrollBar()
     }
 
     public fun hideScrollBar() {
-        recyclerView.isVerticalScrollBarEnabled = false
+        hasScrollBar = false
+        applyScrollBar()
     }
 
     public fun clearItemStyle() {
@@ -729,7 +744,37 @@ public class VRSuperListView @JvmOverloads constructor(
         scheduleEdgeCheck()
     }
 
+    private fun applyScrollBar() {
+        recyclerView.isVerticalScrollBarEnabled = hasScrollBar && !isHorizontal
+        recyclerView.isHorizontalScrollBarEnabled = hasScrollBar && isHorizontal
+    }
+
+    private fun applyClipToPadding() {
+        recyclerView.clipToPadding = chosenClipToPadding ?: ((itemStyle.elevationDp ?: 0f) <= 0f)
+    }
+
+    private fun rowActions(position: Int): List<RowAction> {
+        val rows = 0 until dataCount()
+        if (position !in rows) return emptyList()
+        val isList = spanCount == 1 && !isHorizontal
+        return buildList {
+            swipeCallback?.takeIf { it.canDismiss(position) }?.let { swipe ->
+                add(RowAction(R.id.vrsl_action_remove, context.getString(R.string.vrsl_remove)) { swipe.onDismiss(position) })
+            }
+            dragCallback?.takeIf { it.canDrag(position) }?.let { drag ->
+                fun addMove(id: Int, label: Int, to: Int) {
+                    if (to in rows) add(RowAction(id, context.getString(label)) { drag.moveRow(position, to) })
+                }
+                val back = if (isList) R.string.vrsl_move_up else R.string.vrsl_move_back
+                val forward = if (isList) R.string.vrsl_move_down else R.string.vrsl_move_forward
+                addMove(R.id.vrsl_action_back, back, position - 1)
+                addMove(R.id.vrsl_action_forward, forward, position + 1)
+            }
+        }
+    }
+
     private fun applyLayoutManager() {
+        applyScrollBar()
         val position = visiblePositions()?.first?.takeIf { it >= 0 } ?: pendingPosition
         pendingPosition = position
         val orientation = if (isHorizontal) RecyclerView.HORIZONTAL else RecyclerView.VERTICAL

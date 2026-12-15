@@ -3,4 +3,9 @@
     <string name="vrsl_empty">Nothing here yet</string>
     <string name="vrsl_error">Something went wrong</string>
     <string name="vrsl_retry">Try again</string>
+    <string name="vrsl_remove">Remove</string>
+    <string name="vrsl_move_up">Move up</string>
+    <string name="vrsl_move_down">Move down</string>
+    <string name="vrsl_move_back">Move back</string>
+    <string name="vrsl_move_forward">Move forward</string>
 </resources>
