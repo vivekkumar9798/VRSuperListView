@@ -150,6 +150,14 @@ public class VRSuperListView @JvmOverloads constructor(
         }
     }
 
+    public var loadMoreThreshold: Int = LoadMoreTrigger.DEFAULT_THRESHOLD
+        set(value) {
+            require(value >= 0) { "loadMoreThreshold must not be negative" }
+            field = value
+            triggers.forEach { it.threshold = value }
+            scheduleEdgeCheck()
+        }
+
     public var controller: SuperListController = SuperListController()
         set(value) {
             if (logger != null && field !== value && field.logger === logger) field.logger = null
@@ -210,14 +218,6 @@ public class VRSuperListView @JvmOverloads constructor(
         }
 
     public val dividerVisibility: DividerVisibility get() = rowSpacing.visibility
-
-    public var loadMoreThreshold: Int = LoadMoreTrigger.DEFAULT_THRESHOLD
-        set(value) {
-            require(value >= 0) { "loadMoreThreshold must not be negative" }
-            field = value
-            triggers.forEach { it.threshold = value }
-            scheduleEdgeCheck()
-        }
 
     init {
         swipeRefreshLayout.isEnabled = false
@@ -491,6 +491,33 @@ public class VRSuperListView @JvmOverloads constructor(
         updateStickyHeader()
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val wrapsWidth = wraps(widthMeasureSpec, layoutParams?.width)
+        val wrapsHeight = wraps(heightMeasureSpec, layoutParams?.height)
+        recyclerView.setHasFixedSize(!wrapsWidth && !wrapsHeight)
+        if (!wrapsWidth && !wrapsHeight) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            return
+        }
+        var width = 0
+        var height = 0
+        for (child in binding.vrslContent.children.filter { it.isVisible }) {
+            val params = child.layoutParams as MarginLayoutParams
+            val marginX = params.leftMargin + params.rightMargin
+            val marginY = params.topMargin + params.bottomMargin
+            child.measure(
+                contentSpec(widthMeasureSpec, paddingLeft + paddingRight + marginX, params.width, wrapsWidth),
+                contentSpec(heightMeasureSpec, paddingTop + paddingBottom + marginY, params.height, wrapsHeight),
+            )
+            width = maxOf(width, child.measuredWidth + marginX)
+            height = maxOf(height, child.measuredHeight + marginY)
+        }
+        super.onMeasure(
+            if (wrapsWidth) exactly(width + paddingLeft + paddingRight, minWidth, widthMeasureSpec) else widthMeasureSpec,
+            if (wrapsHeight) exactly(height + paddingTop + paddingBottom, minHeight, heightMeasureSpec) else heightMeasureSpec,
+        )
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         collectState()
@@ -524,6 +551,31 @@ public class VRSuperListView @JvmOverloads constructor(
         super.onRestoreInstanceState(BundleCompat.getParcelable(state, KEY_SELF, Parcelable::class.java))
         BundleCompat.getSparseParcelableArray(state, KEY_CHILDREN, Parcelable::class.java)
             ?.let(swipeRefreshLayout::restoreHierarchyState)
+    }
+
+    private fun wraps(spec: Int, size: Int?): Boolean = when (MeasureSpec.getMode(spec)) {
+        MeasureSpec.UNSPECIFIED -> true
+        MeasureSpec.AT_MOST -> size == ViewGroup.LayoutParams.WRAP_CONTENT
+        else -> false
+    }
+
+    private fun contentSpec(spec: Int, used: Int, size: Int, wraps: Boolean): Int {
+        if (MeasureSpec.getMode(spec) == MeasureSpec.UNSPECIFIED && size <= 0) {
+            return MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        }
+        val fills = size == LayoutParams.MATCH_CONSTRAINT || size == ViewGroup.LayoutParams.MATCH_PARENT
+        val wanted = when {
+            !fills -> size
+            wraps -> ViewGroup.LayoutParams.WRAP_CONTENT
+            else -> ViewGroup.LayoutParams.MATCH_PARENT
+        }
+        return getChildMeasureSpec(spec, used, wanted)
+    }
+
+    private fun exactly(content: Int, minimum: Int, spec: Int): Int {
+        val size = maxOf(content, minimum)
+        val limit = if (MeasureSpec.getMode(spec) == MeasureSpec.AT_MOST) MeasureSpec.getSize(spec) else size
+        return MeasureSpec.makeMeasureSpec(minOf(size, limit), MeasureSpec.EXACTLY)
     }
 
     private fun collectState() {
@@ -666,7 +718,16 @@ public class VRSuperListView @JvmOverloads constructor(
     }
 
     private fun bindClick(row: View) {
-        if (itemClickListener == null || dataAdapter is ExpandableAdapter<*, *, *, *>) return
+        if (dataAdapter is ExpandableAdapter<*, *, *, *>) return
+        if (recyclerView.getChildAdapterPosition(row) !in 0 until dataCount()) return
+        if (itemClickListener == null) {
+            if (row.getTag(R.id.vrsl_click) == null) return
+            row.setTag(R.id.vrsl_click, null)
+            row.setOnClickListener(null)
+            row.isClickable = false
+            return
+        }
+        row.setTag(R.id.vrsl_click, true)
         row.setOnClickListener {
             val position = recyclerView.getChildAdapterPosition(it)
             if (position in 0 until dataCount()) onItemClick(position)
@@ -762,13 +823,14 @@ public class VRSuperListView @JvmOverloads constructor(
                 add(RowAction(R.id.vrsl_action_remove, context.getString(R.string.vrsl_remove)) { swipe.onDismiss(position) })
             }
             dragCallback?.takeIf { it.canDrag(position) }?.let { drag ->
-                fun addMove(id: Int, label: Int, to: Int) {
-                    if (to in rows) add(RowAction(id, context.getString(label)) { drag.moveRow(position, to) })
+                fun addMove(id: Int, label: Int, targets: IntProgression) {
+                    val to = targets.firstOrNull(drag.canDrag) ?: return
+                    add(RowAction(id, context.getString(label)) { drag.moveRow(position, to) })
                 }
                 val back = if (isList) R.string.vrsl_move_up else R.string.vrsl_move_back
                 val forward = if (isList) R.string.vrsl_move_down else R.string.vrsl_move_forward
-                addMove(R.id.vrsl_action_back, back, position - 1)
-                addMove(R.id.vrsl_action_forward, forward, position + 1)
+                addMove(R.id.vrsl_action_back, back, position - 1 downTo 0)
+                addMove(R.id.vrsl_action_forward, forward, position + 1..rows.last)
             }
         }
     }

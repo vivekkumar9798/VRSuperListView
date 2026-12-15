@@ -66,6 +66,19 @@ class RowActionsTest {
         assertEquals(listOf(1 to 0, 1 to 2), moves)
     }
 
+    @Test fun `a fixed row keeps its place`() {
+        val moves = mutableListOf<Pair<Int, Int>>()
+        list.enableDragToReorder(canDrag = { it != 1 }) { from, to -> moves.add(from to to) }
+        assertEquals(listOf("Move down"), labels(0))
+        assertEquals(emptyList<String>(), labels(1))
+        run(2, "Move up")
+        assertEquals(listOf(2 to 0), moves)
+        fun holder(position: Int) = checkNotNull(list.recyclerView.findViewHolderForAdapterPosition(position))
+        val drag = checkNotNull(list.dragCallback)
+        assertEquals(false, drag.canDropOver(list.recyclerView, holder(0), holder(1)))
+        assertEquals(true, drag.canDropOver(list.recyclerView, holder(0), holder(2)))
+    }
+
     @Test fun `side by side rows move back and forward`() {
         list.enableDragToReorder { _, _ -> true }
         list.spanCount = 2

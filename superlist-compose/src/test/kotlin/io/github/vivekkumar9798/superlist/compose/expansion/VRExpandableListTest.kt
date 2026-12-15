@@ -3,6 +3,11 @@ package io.github.vivekkumar9798.superlist.compose.expansion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -12,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.compose.VRExpandableList
 import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.expansion.ExpansionState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,5 +68,28 @@ class VRExpandableListTest {
         rule.waitForIdle()
         rule.onNodeWithText("a").assertDoesNotExist()
         rule.onNodeWithText("c").assertIsDisplayed()
+    }
+
+    @Composable private fun Services(services: Map<Int, List<String>>, expansion: ExpansionState) {
+        VRExpandableList(
+            groups = remember { listOf(1, 2) },
+            groupKey = { it },
+            childrenOf = { services[it].orEmpty() },
+            childKey = { it },
+            expansion = expansion,
+            controller = controller,
+            groupContent = { group, _, _ -> Text("group $group", Modifier.height(40.dp)) },
+            childContent = { _, child -> Text(child, Modifier.height(40.dp)) },
+        )
+    }
+
+    @Test fun `children that load later appear in an open group`() {
+        val expansion = ExpansionState(initiallyExpanded = setOf(1))
+        var services by mutableStateOf<Map<Int, List<String>>>(emptyMap())
+        rule.setContent { Services(services, expansion) }
+        rule.onNodeWithText("group 1").assertIsDisplayed()
+        services = mapOf(1 to listOf("late child"))
+        rule.waitForIdle()
+        rule.onNodeWithText("late child").assertIsDisplayed()
     }
 }

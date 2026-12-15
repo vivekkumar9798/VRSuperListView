@@ -23,6 +23,15 @@ internal class DragToReorderCallback(
         return if (allowed) makeMovementFlags(directions(), 0) else 0
     }
 
+    override fun canDropOver(
+        recyclerView: RecyclerView,
+        current: RecyclerView.ViewHolder,
+        target: RecyclerView.ViewHolder,
+    ): Boolean {
+        val position = target.absoluteAdapterPosition
+        return position in 0 until dataCount() && canDrag(position)
+    }
+
     override fun onMove(
         recyclerView: RecyclerView,
         viewHolder: RecyclerView.ViewHolder,

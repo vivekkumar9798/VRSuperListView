@@ -107,6 +107,8 @@ lifecycleScope.launch {
 
 Any `RecyclerView.Adapter` works. Give the view an `android:id` so it can restore its scroll position.
 
+The height can be fixed, `0dp` with constraints, or `wrap_content`, which suits a carousel or a short list. For long lists use a fixed height or `0dp`: inside a `ScrollView` or `NestedScrollView` every row is created at once, so do not load more pages there.
+
 For several row types, set `typeOf` and use `ViewBinding` as the binding type:
 
 ```kotlin
@@ -199,7 +201,7 @@ Paging, states, styling and animations work the same in all of them.
 
 - Give a horizontal list a fixed height. Its gaps come from `vrsl_horizontalSpacing`, and it has no divider.
 - Give sticky headers a background, because rows pass behind them. They work in vertical lists.
-- To keep some rows in place, pass `canDrag`. In Compose, sticky headers stay in place by default.
+- To keep some rows in place, pass `canDrag`. Other rows cannot be dropped on them. In Compose, sticky headers stay in place by default.
 - If a key repeats, Compose shows the row once. The index you get in `itemContent` and `onMove` is still the index in your own list.
 - Dragging starts with a long press. Move the item in your own list inside the callback, then submit the new list:
 
