@@ -12,7 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.VRSuperListView">
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.home.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -21,10 +21,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".XmlListActivity" />
-        <activity android:name=".XmlChatActivity" />
-        <activity android:name=".ComposeListActivity" />
-        <activity android:name=".ComposeChatActivity" />
+        <activity android:name=".ui.list.XmlListActivity" />
+        <activity android:name=".ui.chat.XmlChatActivity" />
+        <activity android:name=".ui.list.ComposeListActivity" />
+        <activity android:name=".ui.chat.ComposeChatActivity" />
     </application>
 
 </manifest>

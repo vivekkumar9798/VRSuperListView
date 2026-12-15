@@ -3,9 +3,9 @@ package io.github.vivekkumar9798.superlist.view
 import android.view.View
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
-import io.github.vivekkumar9798.superlist.Edge.BOTTOM
-import io.github.vivekkumar9798.superlist.Edge.TOP
-import io.github.vivekkumar9798.superlist.LoadMoreState
+import io.github.vivekkumar9798.superlist.model.Edge.BOTTOM
+import io.github.vivekkumar9798.superlist.model.Edge.TOP
+import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

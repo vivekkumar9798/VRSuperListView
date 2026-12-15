@@ -16,14 +16,21 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.launchActivity
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.tecorb.vrsuperlistview.data.FakeContent
+import com.tecorb.vrsuperlistview.data.Post
 import com.tecorb.vrsuperlistview.databinding.ItemDemoBinding
-import io.github.vivekkumar9798.superlist.LoadMoreState
+import com.tecorb.vrsuperlistview.ui.chat.ComposeChatActivity
+import com.tecorb.vrsuperlistview.ui.chat.XmlChatActivity
+import com.tecorb.vrsuperlistview.ui.home.MainActivity
+import com.tecorb.vrsuperlistview.ui.list.ComposeListActivity
+import com.tecorb.vrsuperlistview.ui.list.XmlListActivity
+import io.github.vivekkumar9798.superlist.model.LoadMoreState
+import io.github.vivekkumar9798.superlist.view.R as ViewR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import io.github.vivekkumar9798.superlist.view.R as ViewR
 
 @RunWith(AndroidJUnit4::class)
 class SampleFlowTest {

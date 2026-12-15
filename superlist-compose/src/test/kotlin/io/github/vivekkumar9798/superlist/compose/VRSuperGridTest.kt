@@ -8,7 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
-import io.github.vivekkumar9798.superlist.SuperListController
+import io.github.vivekkumar9798.superlist.controller.SuperListController
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

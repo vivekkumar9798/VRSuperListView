@@ -8,10 +8,11 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
+import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
-import java.time.Duration
 
 internal data class Row(val id: Int, val text: String = "Row $id")
 

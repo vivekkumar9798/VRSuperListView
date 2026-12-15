@@ -20,10 +20,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
-import io.github.vivekkumar9798.superlist.ContentState
-import io.github.vivekkumar9798.superlist.Edge
-import io.github.vivekkumar9798.superlist.LoadMoreState
-import io.github.vivekkumar9798.superlist.SuperListController
+import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.model.ContentState
+import io.github.vivekkumar9798.superlist.model.Edge
+import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

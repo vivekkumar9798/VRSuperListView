@@ -19,12 +19,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.vivekkumar9798.superlist.ContentState
-import io.github.vivekkumar9798.superlist.Edge
-import io.github.vivekkumar9798.superlist.ItemAnimation
-import io.github.vivekkumar9798.superlist.LoadMoreState
-import io.github.vivekkumar9798.superlist.LoadMoreTrigger
-import io.github.vivekkumar9798.superlist.SuperListController
+import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import io.github.vivekkumar9798.superlist.compose.animation.RowEntrance
+import io.github.vivekkumar9798.superlist.compose.animation.rowEntrance
+import io.github.vivekkumar9798.superlist.compose.paging.LoadMoreEffect
+import io.github.vivekkumar9798.superlist.compose.paging.LoadMoreKey
+import io.github.vivekkumar9798.superlist.compose.paging.Viewport
+import io.github.vivekkumar9798.superlist.compose.paging.hasIndicator
+import io.github.vivekkumar9798.superlist.compose.state.SuperListDefaults
+import io.github.vivekkumar9798.superlist.compose.state.SuperListScaffold
+import io.github.vivekkumar9798.superlist.compose.state.rememberSuperListController
+import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.model.ContentState
+import io.github.vivekkumar9798.superlist.model.Edge
+import io.github.vivekkumar9798.superlist.model.LoadMoreState
+import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
 
 @Composable
 public fun <T : Any> VRSuperList(

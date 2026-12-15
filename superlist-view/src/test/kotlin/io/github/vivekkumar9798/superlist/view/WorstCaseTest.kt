@@ -3,19 +3,19 @@ package io.github.vivekkumar9798.superlist.view
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import io.github.vivekkumar9798.superlist.ContentState
-import io.github.vivekkumar9798.superlist.Edge
-import io.github.vivekkumar9798.superlist.Edge.BOTTOM
-import io.github.vivekkumar9798.superlist.Edge.TOP
-import io.github.vivekkumar9798.superlist.ItemAnimation
-import io.github.vivekkumar9798.superlist.LoadMoreState
+import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import io.github.vivekkumar9798.superlist.model.ContentState
+import io.github.vivekkumar9798.superlist.model.Edge
+import io.github.vivekkumar9798.superlist.model.Edge.BOTTOM
+import io.github.vivekkumar9798.superlist.model.Edge.TOP
+import io.github.vivekkumar9798.superlist.model.LoadMoreState
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 class WorstCaseTest {

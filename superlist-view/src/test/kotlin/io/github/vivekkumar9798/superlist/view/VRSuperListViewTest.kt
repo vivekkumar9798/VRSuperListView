@@ -6,7 +6,8 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
-import io.github.vivekkumar9798.superlist.ContentState
+import io.github.vivekkumar9798.superlist.model.ContentState
+import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

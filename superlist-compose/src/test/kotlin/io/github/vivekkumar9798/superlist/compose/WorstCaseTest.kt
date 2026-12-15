@@ -17,10 +17,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import io.github.vivekkumar9798.superlist.ContentState
-import io.github.vivekkumar9798.superlist.Edge
-import io.github.vivekkumar9798.superlist.ItemAnimation
-import io.github.vivekkumar9798.superlist.SuperListController
+import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import io.github.vivekkumar9798.superlist.compose.swipe.SwipeToDismissItem
+import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.model.ContentState
+import io.github.vivekkumar9798.superlist.model.Edge
+import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +30,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 class WorstCaseTest {

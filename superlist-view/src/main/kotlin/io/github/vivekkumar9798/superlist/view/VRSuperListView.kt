@@ -21,14 +21,21 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import io.github.vivekkumar9798.superlist.ContentState
-import io.github.vivekkumar9798.superlist.Edge
-import io.github.vivekkumar9798.superlist.ItemAnimation
-import io.github.vivekkumar9798.superlist.LoadMoreState
-import io.github.vivekkumar9798.superlist.LoadMoreTrigger
-import io.github.vivekkumar9798.superlist.SuperListController
-import io.github.vivekkumar9798.superlist.SuperListState
+import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.model.ContentState
+import io.github.vivekkumar9798.superlist.model.Edge
+import io.github.vivekkumar9798.superlist.model.LoadMoreState
+import io.github.vivekkumar9798.superlist.model.SuperListState
+import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
+import io.github.vivekkumar9798.superlist.view.adapter.LoadMoreFooterAdapter
+import io.github.vivekkumar9798.superlist.view.adapter.bindLoadMore
+import io.github.vivekkumar9798.superlist.view.adapter.hasIndicator
+import io.github.vivekkumar9798.superlist.view.animation.RowItemAnimator
+import io.github.vivekkumar9798.superlist.view.animation.RowEntranceAnimator
 import io.github.vivekkumar9798.superlist.view.databinding.VrslSuperListViewBinding
+import io.github.vivekkumar9798.superlist.view.decoration.RowSpacingDecoration
+import io.github.vivekkumar9798.superlist.view.swipe.SwipeToDismissCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,8 +61,8 @@ public class VRSuperListView @JvmOverloads constructor(
     private var errorView: View? = null
     private var topLoadMoreView: View? = null
     private var stackFromEnd = false
-    private var rowSpacing: RowSpacing? = null
-    private val entrance = RowEntrance()
+    private var rowSpacing: RowSpacingDecoration? = null
+    private val entrance = RowEntranceAnimator()
 
     private var dataAdapter: RecyclerView.Adapter<*>? = null
     private var refreshListener: (() -> Unit)? = null
@@ -120,7 +127,7 @@ public class VRSuperListView @JvmOverloads constructor(
     init {
         swipeRefreshLayout.isEnabled = false
         recyclerView.setHasFixedSize(true)
-        recyclerView.itemAnimator = RowAnimator(entrance)
+        recyclerView.itemAnimator = RowItemAnimator(entrance)
         swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
             recyclerView.isVisible && recyclerView.canScrollVertically(-1)
         }
@@ -156,7 +163,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
             val divider = getDrawable(R.styleable.VRSuperListView_vrsl_divider)
             val defaultHeight = divider?.intrinsicHeight?.coerceAtLeast(1) ?: 0
-            rowSpacing = RowSpacing(
+            rowSpacing = RowSpacingDecoration(
                 divider = divider,
                 dividerHeight = size(R.styleable.VRSuperListView_vrsl_dividerHeight, defaultHeight),
                 horizontal = size(R.styleable.VRSuperListView_vrsl_horizontalSpacing, 0),
