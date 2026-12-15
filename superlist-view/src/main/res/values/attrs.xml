@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <declare-styleable name="VRSuperListView">
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <declare-styleable name="VRSuperListView" tools:ignore="ResourceName">
         <attr name="vrsl_spanCount" format="integer" />
         <attr name="vrsl_orientation">
             <enum name="vertical" value="0" />

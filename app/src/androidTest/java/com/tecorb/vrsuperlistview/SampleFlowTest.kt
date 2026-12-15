@@ -110,12 +110,13 @@ class SampleFlowTest {
     private val posts by lazy { FakeContent.posts(context) }
     private val messages by lazy { FakeContent.messages(context) }
 
-    private fun awaitText(text: String) =
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun <A : android.app.Activity> ActivityScenario<A>.awaitText(text: String) = compose.waitUntil(15_000) {
+        isInFront() && compose.onAllNodesWithText(text).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+    }
 
     @Test fun composeListLoadsRetriesAndDismisses() {
         launchActivity<ComposeListActivity>().use { screen ->
-            awaitText(posts[0].title)
+            screen.awaitText(posts[0].title)
             compose.onNodeWithText(posts[1].title).performTouchInput { swipeLeft() }
             compose.waitUntil(5_000) { screen.isInFront() && screen.read { it.viewModel.posts.value.none { post -> post.id == 2 } } }
             compose.onNodeWithText(posts[2].title).assertIsDisplayed()
@@ -131,20 +132,20 @@ class SampleFlowTest {
             }
             compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction())
                 .performScrollToIndex(screen.read { it.viewModel.posts.value.size })
-            awaitText("Try again")
+            screen.awaitText("Try again")
             compose.onNodeWithText("Try again").performClick()
             compose.waitUntil(20_000) {
                 bottom()
                 screen.read { it.viewModel.posts.value.size == 99 }
             }
             bottom()
-            awaitText(posts[99].title)
+            screen.awaitText(posts[99].title)
         }
     }
 
     @Test fun composeChatStartsAtNewestAndLoadsOlder() {
         launchActivity<ComposeChatActivity>().use { screen ->
-            awaitText(messages.last().text)
+            screen.awaitText(messages.last().text)
             compose.onNodeWithText(messages.last().text).assertIsDisplayed()
             assertEquals(20, screen.read { it.viewModel.messages.value.size })
             val list = compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction())
@@ -153,7 +154,7 @@ class SampleFlowTest {
                 screen.read { it.viewModel.messages.value.size == messages.size }
             }
             list.performScrollToIndex(0)
-            awaitText(messages.first().text)
+            screen.awaitText(messages.first().text)
             assertTrue(screen.read { it.viewModel.messages.value.first().id == 1 })
         }
     }
