@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,15 +35,22 @@ class ComposeChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { SampleTheme { ChatScreen(viewModel) } }
+        setContent { SampleTheme { ChatScreen(viewModel, onBack = ::finish) } }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatScreen(viewModel: ChatViewModel) {
+private fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit) {
     val messages by viewModel.messages.collectAsStateWithLifecycle()
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.compose_chat)) }) }) { insets ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.compose_chat)) },
+                navigationIcon = { BackButton(onBack) },
+            )
+        },
+    ) { insets ->
         VRSuperList(
             items = messages,
             key = { it.id },
@@ -65,7 +73,10 @@ private fun MessageBubble(message: Message) {
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = if (message.isMine) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Surface(color = if (message.isMine) colors.primaryContainer else colors.surfaceVariant) {
+        Surface(
+            color = if (message.isMine) colors.primary else colors.surfaceVariant,
+            shape = RoundedCornerShape(18.dp),
+        ) {
             Text(message.text, Modifier.widthIn(max = 280.dp).padding(12.dp))
         }
     }

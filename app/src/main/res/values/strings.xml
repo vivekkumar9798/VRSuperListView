@@ -9,4 +9,12 @@
     <string name="error">Show error</string>
     <string name="fail_next">Fail next page</string>
     <string name="options">Options</string>
+    <string name="xml_grid">XML grid</string>
+    <string name="compose_grid">Compose grid</string>
+    <string name="home_subtitle">One list library for XML and Compose</string>
+    <string name="list_subtitle">Refresh, load more, swipe</string>
+    <string name="grid_subtitle">Two columns, same API</string>
+    <string name="chat_subtitle">Older messages load on top</string>
+    <string name="price">₹%1$d</string>
+    <string name="back">Back</string>
 </resources>

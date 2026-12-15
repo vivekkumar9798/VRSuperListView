@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -194,5 +195,16 @@ class VRSuperListTest {
         rule.waitForIdle()
         assertEquals(1, calls)
         assertTrue(controller.state.value.isRefreshing)
+    }
+
+    @Test fun `top indicator waits until the first row is visible`() {
+        onTop = { calls++ }
+        setList(stackFromEnd = true)
+        show(1..50)
+        scrollTo(15)
+        assertEquals(LoadMoreState.Loading, controller.state.value.top)
+        rule.onNodeWithContentDescription("Loading").assertDoesNotExist()
+        scrollTo(0)
+        rule.onNodeWithContentDescription("Loading").assertIsDisplayed()
     }
 }

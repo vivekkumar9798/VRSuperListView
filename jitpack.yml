@@ -1,0 +1,4 @@
+jdk:
+  - openjdk21
+install:
+  - ./gradlew :superlist:publishReleasePublicationToMavenLocal :superlist-view:publishReleasePublicationToMavenLocal :superlist-compose:publishReleasePublicationToMavenLocal

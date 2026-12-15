@@ -83,6 +83,7 @@ public fun <T : Any> VRSuperGrid(
         state = state,
         controller = controller,
         isEmpty = rows.isEmpty(),
+        atTop = { gridState.firstVisibleItemIndex == 0 },
         topPadding = contentPadding.calculateTopPadding(),
         modifier = modifier,
         onRefresh = onRefresh,

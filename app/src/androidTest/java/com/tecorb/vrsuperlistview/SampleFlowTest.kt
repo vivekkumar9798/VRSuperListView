@@ -13,6 +13,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.launchActivity
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.tecorb.vrsuperlistview.databinding.ItemDemoBinding
 import io.github.vivekkumar9798.superlist.LoadMoreState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -66,7 +68,7 @@ class SampleFlowTest {
                 intArrayOf(at[0], at[1], row.width, row.height)
             }
             val y = area[1] + area[3] / 2
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+            InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("input swipe ${area[0] + area[2] * 8 / 10} $y ${area[0] + area[2] / 10} $y 250").close()
             screen.await("row removed") { it.dataCount == 99 }
             assertEquals(listOf(1, 3), screen.read { it.viewModel.posts.value.take(2).map(Post::id) })
@@ -79,7 +81,7 @@ class SampleFlowTest {
             screen.await("newest") { manager(it).findLastVisibleItemPosition() == it.viewModel.messages.value.lastIndex && it.viewModel.messages.value.isNotEmpty() }
             screen.await("all older") {
                 it.binding.list.recyclerView.scrollBy(0, -400)
-                it.viewModel.messages.value.size == 100
+                it.viewModel.messages.value.size == messages.size
             }
             screen.await("oldest") {
                 it.binding.list.recyclerView.scrollBy(0, -2000)
@@ -88,15 +90,19 @@ class SampleFlowTest {
         }
     }
 
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val posts by lazy { FakeContent.posts(context) }
+    private val messages by lazy { FakeContent.messages(context) }
+
     private fun awaitText(text: String) =
         compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun composeListLoadsRetriesAndDismisses() {
         launchActivity<ComposeListActivity>().use { screen ->
-            awaitText("Post 1")
-            compose.onNodeWithText("Post 2").performTouchInput { swipeLeft() }
+            awaitText(posts[0].title)
+            compose.onNodeWithText(posts[1].title).performTouchInput { swipeLeft() }
             compose.waitUntil(5_000) { screen.read { it.viewModel.posts.value.none { post -> post.id == 2 } } }
-            compose.onNodeWithText("Post 3").assertIsDisplayed()
+            compose.onNodeWithText(posts[2].title).assertIsDisplayed()
             screen.read { it.viewModel.repository.failNext = true }
             fun bottom() = compose.onNodeWithTag("list").let { list ->
                 val last = screen.read { it.viewModel.posts.value.lastIndex }
@@ -116,23 +122,34 @@ class SampleFlowTest {
                 screen.read { it.viewModel.posts.value.size == 99 }
             }
             bottom()
-            awaitText("Post 100")
+            awaitText(posts[99].title)
         }
     }
 
     @Test fun composeChatStartsAtNewestAndLoadsOlder() {
         launchActivity<ComposeChatActivity>().use { screen ->
-            awaitText("Message 100")
-            compose.onNodeWithText("Message 100").assertIsDisplayed()
+            awaitText(messages.last().text)
+            compose.onNodeWithText(messages.last().text).assertIsDisplayed()
             assertEquals(20, screen.read { it.viewModel.messages.value.size })
             val list = compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction())
             compose.waitUntil(20_000) {
                 list.performScrollToIndex(5)
-                screen.read { it.viewModel.messages.value.size == 100 }
+                screen.read { it.viewModel.messages.value.size == messages.size }
             }
             list.performScrollToIndex(0)
-            awaitText("Message 1")
+            awaitText(messages.first().text)
             assertTrue(screen.read { it.viewModel.messages.value.first().id == 1 })
+        }
+    }
+
+    @Test fun homeOpensEveryDemo() {
+        launchActivity<MainActivity>().use { screen ->
+            val demos = listOf(R.string.xml_list, R.string.compose_list, R.string.xml_grid, R.string.compose_grid, R.string.xml_chat, R.string.compose_chat)
+            screen.await("cards") { it.binding.demos.recyclerView.childCount == demos.size }
+            val titles = screen.read { home ->
+                (0 until demos.size).map { ItemDemoBinding.bind(home.binding.demos.recyclerView.getChildAt(it)).title.text.toString() }
+            }
+            assertEquals(demos.map(context::getString), titles)
         }
     }
 }

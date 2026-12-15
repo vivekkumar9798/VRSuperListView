@@ -1,0 +1,302 @@
+[
+  {
+    "id": 1,
+    "mine": false,
+    "text": "Hello! Thanks for choosing us. How can I help?"
+  },
+  {
+    "id": 2,
+    "mine": true,
+    "text": "Hi, my kitchen tap has been leaking since last night."
+  },
+  {
+    "id": 3,
+    "mine": false,
+    "text": "Sorry to hear that. Is it dripping or running?"
+  },
+  {
+    "id": 4,
+    "mine": true,
+    "text": "Dripping, about one drop every second."
+  },
+  {
+    "id": 5,
+    "mine": false,
+    "text": "That is usually a worn washer. It is a quick fix."
+  },
+  {
+    "id": 6,
+    "mine": true,
+    "text": "Good to know. Do you have someone free today?"
+  },
+  {
+    "id": 7,
+    "mine": false,
+    "text": "Let me check the schedule for your area."
+  },
+  {
+    "id": 8,
+    "mine": false,
+    "text": "Yes, there are two slots: 2 pm and 5:30 pm."
+  },
+  {
+    "id": 9,
+    "mine": true,
+    "text": "5:30 pm works better for me."
+  },
+  {
+    "id": 10,
+    "mine": false,
+    "text": "Booked for 5:30 pm today."
+  },
+  {
+    "id": 11,
+    "mine": true,
+    "text": "How much will it cost?"
+  },
+  {
+    "id": 12,
+    "mine": false,
+    "text": "The visit and repair is ₹249, including the washer."
+  },
+  {
+    "id": 13,
+    "mine": true,
+    "text": "And if the cartridge needs replacing?"
+  },
+  {
+    "id": 14,
+    "mine": false,
+    "text": "Then it is ₹449 in total. We will confirm with you first."
+  },
+  {
+    "id": 15,
+    "mine": true,
+    "text": "That sounds fair."
+  },
+  {
+    "id": 16,
+    "mine": false,
+    "text": "Could you share a photo of the tap?"
+  },
+  {
+    "id": 17,
+    "mine": true,
+    "text": "Sure, give me a minute."
+  },
+  {
+    "id": 18,
+    "mine": true,
+    "text": "It is a single lever mixer, about four years old."
+  },
+  {
+    "id": 19,
+    "mine": false,
+    "text": "Perfect, we carry parts for that model."
+  },
+  {
+    "id": 20,
+    "mine": true,
+    "text": "Great. Should I turn off the water?"
+  },
+  {
+    "id": 21,
+    "mine": false,
+    "text": "Only if it gets worse. The valve is under the sink."
+  },
+  {
+    "id": 22,
+    "mine": true,
+    "text": "Found it. It is a bit stiff."
+  },
+  {
+    "id": 23,
+    "mine": false,
+    "text": "No problem, the technician can loosen it as well."
+  },
+  {
+    "id": 24,
+    "mine": true,
+    "text": "Thank you!"
+  },
+  {
+    "id": 25,
+    "mine": false,
+    "text": "Please keep the area under the sink clear."
+  },
+  {
+    "id": 26,
+    "mine": true,
+    "text": "Will do. Is parking needed?"
+  },
+  {
+    "id": 27,
+    "mine": false,
+    "text": "Just space for a scooter."
+  },
+  {
+    "id": 28,
+    "mine": true,
+    "text": "There is visitor parking at gate 2."
+  },
+  {
+    "id": 29,
+    "mine": false,
+    "text": "Noted. I have added that to the booking."
+  },
+  {
+    "id": 30,
+    "mine": true,
+    "text": "Can I pay online?"
+  },
+  {
+    "id": 31,
+    "mine": false,
+    "text": "Yes, by UPI or card after the work is done."
+  },
+  {
+    "id": 32,
+    "mine": true,
+    "text": "Perfect."
+  },
+  {
+    "id": 33,
+    "mine": false,
+    "text": "Is there anything else you want checked?"
+  },
+  {
+    "id": 34,
+    "mine": true,
+    "text": "The bathroom shower has low pressure too."
+  },
+  {
+    "id": 35,
+    "mine": false,
+    "text": "That may be scale in the shower head."
+  },
+  {
+    "id": 36,
+    "mine": false,
+    "text": "We can clean it on the same visit for ₹99."
+  },
+  {
+    "id": 37,
+    "mine": true,
+    "text": "Please add that."
+  },
+  {
+    "id": 38,
+    "mine": false,
+    "text": "Added. Your new total is ₹348."
+  },
+  {
+    "id": 39,
+    "mine": true,
+    "text": "Will I get a bill?"
+  },
+  {
+    "id": 40,
+    "mine": false,
+    "text": "Yes, it is sent to your email when the job closes."
+  },
+  {
+    "id": 41,
+    "mine": true,
+    "text": "And is there a warranty?"
+  },
+  {
+    "id": 42,
+    "mine": false,
+    "text": "30 days on labour and parts."
+  },
+  {
+    "id": 43,
+    "mine": true,
+    "text": "That is reassuring."
+  },
+  {
+    "id": 44,
+    "mine": false,
+    "text": "The technician has left for your address."
+  },
+  {
+    "id": 45,
+    "mine": true,
+    "text": "Nice, right on time."
+  },
+  {
+    "id": 46,
+    "mine": false,
+    "text": "They should arrive in about 15 minutes."
+  },
+  {
+    "id": 47,
+    "mine": true,
+    "text": "I have told the security desk."
+  },
+  {
+    "id": 48,
+    "mine": false,
+    "text": "Thank you, that helps."
+  },
+  {
+    "id": 49,
+    "mine": true,
+    "text": "They are here now."
+  },
+  {
+    "id": 50,
+    "mine": false,
+    "text": "Great! I will stay online in case you need me."
+  },
+  {
+    "id": 51,
+    "mine": true,
+    "text": "The tap is fixed. It was the washer, as you said."
+  },
+  {
+    "id": 52,
+    "mine": false,
+    "text": "Glad to hear it. How is the shower?"
+  },
+  {
+    "id": 53,
+    "mine": true,
+    "text": "Much better pressure now."
+  },
+  {
+    "id": 54,
+    "mine": false,
+    "text": "Wonderful. The job is marked as complete."
+  },
+  {
+    "id": 55,
+    "mine": true,
+    "text": "Payment is done as well."
+  },
+  {
+    "id": 56,
+    "mine": false,
+    "text": "Received, thank you. The bill is on its way."
+  },
+  {
+    "id": 57,
+    "mine": true,
+    "text": "Got it. Great service!"
+  },
+  {
+    "id": 58,
+    "mine": false,
+    "text": "Would you like to leave a rating?"
+  },
+  {
+    "id": 59,
+    "mine": true,
+    "text": "Just gave you five stars."
+  },
+  {
+    "id": 60,
+    "mine": false,
+    "text": "That made our day. See you next time!"
+  }
+]

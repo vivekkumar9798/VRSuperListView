@@ -1,6 +1,7 @@
 package com.tecorb.vrsuperlistview
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vivekkumar9798.superlist.Edge
 import io.github.vivekkumar9798.superlist.SuperListController
@@ -10,8 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-class ChatViewModel : ViewModel() {
-    private val repository = FakeRepository()
+class ChatViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = FakeRepository { FakeContent.messages(application).asReversed() }
     val controller = SuperListController()
     private val mutableMessages = MutableStateFlow<List<Message>>(emptyList())
     val messages: StateFlow<List<Message>> = mutableMessages
@@ -46,8 +47,5 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    private suspend fun load(page: Int) = repository.page(page).map { age ->
-        val number = 101 - age
-        Message(number, "Message $number", isMine = number % 3 == 0)
-    }.asReversed()
+    private suspend fun load(page: Int) = repository.page(page).asReversed()
 }

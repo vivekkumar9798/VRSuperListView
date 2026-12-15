@@ -10,6 +10,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ internal fun SuperListScaffold(
     state: SuperListState,
     controller: SuperListController,
     isEmpty: Boolean,
+    atTop: () -> Boolean,
     topPadding: Dp,
     modifier: Modifier,
     onRefresh: (() -> Unit)?,
@@ -57,7 +60,9 @@ internal fun SuperListScaffold(
                     }
                 }
             }
-            if (onLoadMoreTop != null && state.content == ContentState.Content && state.top.hasIndicator) {
+            val firstRowVisible by remember(atTop) { derivedStateOf(atTop) }
+            val topBusy = state.content == ContentState.Content && state.top.hasIndicator
+            if (onLoadMoreTop != null && topBusy && firstRowVisible) {
                 Box(Modifier.align(Alignment.TopCenter).padding(top = topPadding)) {
                     loadMore(state.top) { if (controller.retryLoadMore(Edge.TOP)) onLoadMoreTop() }
                 }

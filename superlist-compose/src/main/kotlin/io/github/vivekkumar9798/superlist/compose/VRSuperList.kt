@@ -94,6 +94,7 @@ public fun <T : Any> VRSuperList(
         state = state,
         controller = controller,
         isEmpty = rows.isEmpty(),
+        atTop = { listState.firstVisibleItemIndex == 0 },
         topPadding = contentPadding.calculateTopPadding(),
         modifier = modifier,
         onRefresh = onRefresh,

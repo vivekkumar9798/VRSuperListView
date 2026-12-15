@@ -1,28 +1,22 @@
 package com.tecorb.vrsuperlistview
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
-data class Post(val id: Int, val title: String, val body: String)
-
-data class Message(val id: Int, val text: String, val isMine: Boolean)
-
-class FakeRepository {
+class FakeRepository<T>(private val pageSize: Int = 20, private val source: () -> List<T>) {
     var failNext = false
     var empty = false
+    private val pages by lazy { source().chunked(pageSize) }
 
-    suspend fun page(page: Int, size: Int = 20): List<Int> {
+    suspend fun page(page: Int): List<T> {
         delay(600)
         if (failNext) {
             failNext = false
             throw IOException("Simulated failure")
         }
-        if (empty || page > PAGES) return emptyList()
-        val first = (page - 1) * size + 1
-        return (first until first + size).toList()
-    }
-
-    companion object {
-        const val PAGES = 5
+        if (empty) return emptyList()
+        return withContext(Dispatchers.IO) { pages.getOrElse(page - 1) { emptyList() } }
     }
 }

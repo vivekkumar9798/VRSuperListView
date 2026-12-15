@@ -15,6 +15,8 @@ internal class RowSpacing(
     private val vertical: Int,
 ) : RecyclerView.ItemDecoration() {
 
+    val hasRowGap: Boolean = dividerHeight + vertical > 0
+
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         outRect.setEmpty()
         val position = parent.getChildAdapterPosition(view)

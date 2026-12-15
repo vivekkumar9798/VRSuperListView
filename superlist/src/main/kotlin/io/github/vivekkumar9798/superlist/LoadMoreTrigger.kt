@@ -20,6 +20,6 @@ public class LoadMoreTrigger(public val edge: Edge, public var threshold: Int = 
     }
 
     public companion object {
-        public const val DEFAULT_THRESHOLD: Int = 10
+        public const val DEFAULT_THRESHOLD: Int = 30
     }
 }

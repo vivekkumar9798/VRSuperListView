@@ -5,18 +5,25 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -31,8 +38,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,24 +57,35 @@ class ComposeListActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { SampleTheme { FeedScreen(viewModel) } }
+        setContent { SampleTheme { FeedScreen(viewModel, startAsGrid = intent.getBooleanExtra(EXTRA_GRID, false), onBack = ::finish) } }
     }
 }
 
 @Composable
 fun SampleTheme(content: @Composable () -> Unit) {
-    MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(), content = content)
+    val colors = if (isSystemInDarkTheme()) {
+        darkColorScheme(primary = colorResource(R.color.brand_light), onPrimary = colorResource(R.color.brand_dark))
+    } else {
+        lightColorScheme(primary = colorResource(R.color.brand), onPrimary = colorResource(R.color.white))
+    }
+    MaterialTheme(colors, content = content)
+}
+
+@Composable
+fun BackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeedScreen(viewModel: FeedViewModel) {
+private fun FeedScreen(viewModel: FeedViewModel, startAsGrid: Boolean, onBack: () -> Unit) {
     val posts by viewModel.posts.collectAsStateWithLifecycle()
-    var grid by rememberSaveable { mutableStateOf(false) }
+    var grid by rememberSaveable { mutableStateOf(startAsGrid) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.compose_list)) },
+                navigationIcon = { BackButton(onBack) },
                 actions = { OptionsMenu(viewModel, onToggleGrid = { grid = !grid }) },
             )
         },
@@ -109,9 +131,38 @@ private fun FeedScreen(viewModel: FeedViewModel) {
 @Composable
 private fun PostRow(post: Post) {
     Surface(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(post.title, style = MaterialTheme.typography.titleMedium)
-            Text(post.body, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(
+                painter = painterResource(post.category.icon),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(colorResource(post.category.color), CircleShape)
+                    .padding(10.dp),
+                tint = Color.White,
+            )
+            Column {
+                Text(post.title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = post.body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.price, post.price),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.ic_star),
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 16.dp, end = 4.dp).size(16.dp),
+                        tint = colorResource(R.color.star),
+                    )
+                    Text(post.rating.toString(), style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

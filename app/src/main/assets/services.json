@@ -1,0 +1,802 @@
+[
+  {
+    "id": 1,
+    "category": "plumbing",
+    "title": "Leaking tap repair, Sector 18",
+    "body": "Washer and cartridge replaced the same day, with parts included.",
+    "price": 249,
+    "rating": 4.1
+  },
+  {
+    "id": 2,
+    "category": "electrical",
+    "title": "Ceiling fan installation, Sector 18",
+    "body": "Fitting, wiring check and speed regulator setup.",
+    "price": 299,
+    "rating": 4.8
+  },
+  {
+    "id": 3,
+    "category": "painting",
+    "title": "One room repaint, Sector 18",
+    "body": "Two coats, masking and clean up included.",
+    "price": 3499,
+    "rating": 4.6
+  },
+  {
+    "id": 4,
+    "category": "repair",
+    "title": "Washing machine repair, Sector 18",
+    "body": "Front load and top load, all major brands.",
+    "price": 399,
+    "rating": 4.4
+  },
+  {
+    "id": 5,
+    "category": "moving",
+    "title": "Two bedroom home shifting, Sector 18",
+    "body": "Packing, loading and unloading by a team of four.",
+    "price": 5999,
+    "rating": 4.2
+  },
+  {
+    "id": 6,
+    "category": "cleaning",
+    "title": "Deep home cleaning, Sector 18",
+    "body": "Every room, with windows, fans and balcony.",
+    "price": 2499,
+    "rating": 4.9
+  },
+  {
+    "id": 7,
+    "category": "plumbing",
+    "title": "Bathroom pipe fitting, Sector 18",
+    "body": "New pipe lines for showers, geysers and basins.",
+    "price": 899,
+    "rating": 4.7
+  },
+  {
+    "id": 8,
+    "category": "electrical",
+    "title": "Full home wiring check, Sector 18",
+    "body": "Every switchboard tested, with a written safety report.",
+    "price": 799,
+    "rating": 4.5
+  },
+  {
+    "id": 9,
+    "category": "painting",
+    "title": "Texture wall design, Sector 18",
+    "body": "Pick from twelve patterns for your feature wall.",
+    "price": 4999,
+    "rating": 4.3
+  },
+  {
+    "id": 10,
+    "category": "repair",
+    "title": "AC service and gas refill, Sector 18",
+    "body": "Deep clean, gas pressure check and cooling test.",
+    "price": 599,
+    "rating": 4.1
+  },
+  {
+    "id": 11,
+    "category": "moving",
+    "title": "Single item delivery, Sector 18",
+    "body": "Fridge, sofa or bed moved anywhere in the city.",
+    "price": 799,
+    "rating": 4.8
+  },
+  {
+    "id": 12,
+    "category": "cleaning",
+    "title": "Kitchen deep cleaning, Sector 18",
+    "body": "Chimney, tiles, cabinets and hob degreased.",
+    "price": 1199,
+    "rating": 4.6
+  },
+  {
+    "id": 13,
+    "category": "plumbing",
+    "title": "Blocked drain cleaning, Sector 18",
+    "body": "Machine cleaning for kitchen and bathroom drains.",
+    "price": 499,
+    "rating": 4.4
+  },
+  {
+    "id": 14,
+    "category": "electrical",
+    "title": "Inverter and battery setup, Sector 18",
+    "body": "Installation with a load test before handover.",
+    "price": 649,
+    "rating": 4.2
+  },
+  {
+    "id": 15,
+    "category": "painting",
+    "title": "Door and window polish, Sector 18",
+    "body": "Sanding and a smooth, water resistant finish.",
+    "price": 1299,
+    "rating": 4.9
+  },
+  {
+    "id": 16,
+    "category": "repair",
+    "title": "Sofa and chair repair, Sector 18",
+    "body": "Broken frames, loose joints and worn springs fixed.",
+    "price": 749,
+    "rating": 4.7
+  },
+  {
+    "id": 17,
+    "category": "moving",
+    "title": "Office relocation, Sector 18",
+    "body": "Weekend moves, so work starts on time on Monday.",
+    "price": 11999,
+    "rating": 4.5
+  },
+  {
+    "id": 18,
+    "category": "cleaning",
+    "title": "Sofa shampooing, Sector 18",
+    "body": "Stain removal and fast drying, per three seats.",
+    "price": 599,
+    "rating": 4.3
+  },
+  {
+    "id": 19,
+    "category": "plumbing",
+    "title": "Water tank cleaning, Sector 18",
+    "body": "Full scrub, sludge removal and disinfection.",
+    "price": 699,
+    "rating": 4.1
+  },
+  {
+    "id": 20,
+    "category": "electrical",
+    "title": "Smart light setup, Sector 18",
+    "body": "Bulbs, strips and app pairing done for you.",
+    "price": 449,
+    "rating": 4.8
+  },
+  {
+    "id": 21,
+    "category": "painting",
+    "title": "Damp wall treatment, Sector 18",
+    "body": "Leak check, waterproofing and touch up paint.",
+    "price": 2199,
+    "rating": 4.6
+  },
+  {
+    "id": 22,
+    "category": "repair",
+    "title": "Door lock replacement, Sector 18",
+    "body": "Standard and digital locks fitted in an hour.",
+    "price": 349,
+    "rating": 4.4
+  },
+  {
+    "id": 23,
+    "category": "moving",
+    "title": "Packing only service, Sector 18",
+    "body": "Boxes, bubble wrap and labels included.",
+    "price": 1499,
+    "rating": 4.2
+  },
+  {
+    "id": 24,
+    "category": "cleaning",
+    "title": "Move in cleaning, Sector 18",
+    "body": "A spotless home before your boxes arrive.",
+    "price": 1899,
+    "rating": 4.9
+  },
+  {
+    "id": 25,
+    "category": "plumbing",
+    "title": "Leaking tap repair, Lake View",
+    "body": "Washer and cartridge replaced the same day, with parts included.",
+    "price": 299,
+    "rating": 4.7
+  },
+  {
+    "id": 26,
+    "category": "electrical",
+    "title": "Ceiling fan installation, Lake View",
+    "body": "Fitting, wiring check and speed regulator setup.",
+    "price": 349,
+    "rating": 4.5
+  },
+  {
+    "id": 27,
+    "category": "painting",
+    "title": "One room repaint, Lake View",
+    "body": "Two coats, masking and clean up included.",
+    "price": 3549,
+    "rating": 4.3
+  },
+  {
+    "id": 28,
+    "category": "repair",
+    "title": "Washing machine repair, Lake View",
+    "body": "Front load and top load, all major brands.",
+    "price": 449,
+    "rating": 4.1
+  },
+  {
+    "id": 29,
+    "category": "moving",
+    "title": "Two bedroom home shifting, Lake View",
+    "body": "Packing, loading and unloading by a team of four.",
+    "price": 6049,
+    "rating": 4.8
+  },
+  {
+    "id": 30,
+    "category": "cleaning",
+    "title": "Deep home cleaning, Lake View",
+    "body": "Every room, with windows, fans and balcony.",
+    "price": 2549,
+    "rating": 4.6
+  },
+  {
+    "id": 31,
+    "category": "plumbing",
+    "title": "Bathroom pipe fitting, Lake View",
+    "body": "New pipe lines for showers, geysers and basins.",
+    "price": 949,
+    "rating": 4.4
+  },
+  {
+    "id": 32,
+    "category": "electrical",
+    "title": "Full home wiring check, Lake View",
+    "body": "Every switchboard tested, with a written safety report.",
+    "price": 849,
+    "rating": 4.2
+  },
+  {
+    "id": 33,
+    "category": "painting",
+    "title": "Texture wall design, Lake View",
+    "body": "Pick from twelve patterns for your feature wall.",
+    "price": 5049,
+    "rating": 4.9
+  },
+  {
+    "id": 34,
+    "category": "repair",
+    "title": "AC service and gas refill, Lake View",
+    "body": "Deep clean, gas pressure check and cooling test.",
+    "price": 649,
+    "rating": 4.7
+  },
+  {
+    "id": 35,
+    "category": "moving",
+    "title": "Single item delivery, Lake View",
+    "body": "Fridge, sofa or bed moved anywhere in the city.",
+    "price": 849,
+    "rating": 4.5
+  },
+  {
+    "id": 36,
+    "category": "cleaning",
+    "title": "Kitchen deep cleaning, Lake View",
+    "body": "Chimney, tiles, cabinets and hob degreased.",
+    "price": 1249,
+    "rating": 4.3
+  },
+  {
+    "id": 37,
+    "category": "plumbing",
+    "title": "Blocked drain cleaning, Lake View",
+    "body": "Machine cleaning for kitchen and bathroom drains.",
+    "price": 549,
+    "rating": 4.1
+  },
+  {
+    "id": 38,
+    "category": "electrical",
+    "title": "Inverter and battery setup, Lake View",
+    "body": "Installation with a load test before handover.",
+    "price": 699,
+    "rating": 4.8
+  },
+  {
+    "id": 39,
+    "category": "painting",
+    "title": "Door and window polish, Lake View",
+    "body": "Sanding and a smooth, water resistant finish.",
+    "price": 1349,
+    "rating": 4.6
+  },
+  {
+    "id": 40,
+    "category": "repair",
+    "title": "Sofa and chair repair, Lake View",
+    "body": "Broken frames, loose joints and worn springs fixed.",
+    "price": 799,
+    "rating": 4.4
+  },
+  {
+    "id": 41,
+    "category": "moving",
+    "title": "Office relocation, Lake View",
+    "body": "Weekend moves, so work starts on time on Monday.",
+    "price": 12049,
+    "rating": 4.2
+  },
+  {
+    "id": 42,
+    "category": "cleaning",
+    "title": "Sofa shampooing, Lake View",
+    "body": "Stain removal and fast drying, per three seats.",
+    "price": 649,
+    "rating": 4.9
+  },
+  {
+    "id": 43,
+    "category": "plumbing",
+    "title": "Water tank cleaning, Lake View",
+    "body": "Full scrub, sludge removal and disinfection.",
+    "price": 749,
+    "rating": 4.7
+  },
+  {
+    "id": 44,
+    "category": "electrical",
+    "title": "Smart light setup, Lake View",
+    "body": "Bulbs, strips and app pairing done for you.",
+    "price": 499,
+    "rating": 4.5
+  },
+  {
+    "id": 45,
+    "category": "painting",
+    "title": "Damp wall treatment, Lake View",
+    "body": "Leak check, waterproofing and touch up paint.",
+    "price": 2249,
+    "rating": 4.3
+  },
+  {
+    "id": 46,
+    "category": "repair",
+    "title": "Door lock replacement, Lake View",
+    "body": "Standard and digital locks fitted in an hour.",
+    "price": 399,
+    "rating": 4.1
+  },
+  {
+    "id": 47,
+    "category": "moving",
+    "title": "Packing only service, Lake View",
+    "body": "Boxes, bubble wrap and labels included.",
+    "price": 1549,
+    "rating": 4.8
+  },
+  {
+    "id": 48,
+    "category": "cleaning",
+    "title": "Move in cleaning, Lake View",
+    "body": "A spotless home before your boxes arrive.",
+    "price": 1949,
+    "rating": 4.6
+  },
+  {
+    "id": 49,
+    "category": "plumbing",
+    "title": "Leaking tap repair, Green Park",
+    "body": "Washer and cartridge replaced the same day, with parts included.",
+    "price": 349,
+    "rating": 4.4
+  },
+  {
+    "id": 50,
+    "category": "electrical",
+    "title": "Ceiling fan installation, Green Park",
+    "body": "Fitting, wiring check and speed regulator setup.",
+    "price": 399,
+    "rating": 4.2
+  },
+  {
+    "id": 51,
+    "category": "painting",
+    "title": "One room repaint, Green Park",
+    "body": "Two coats, masking and clean up included.",
+    "price": 3599,
+    "rating": 4.9
+  },
+  {
+    "id": 52,
+    "category": "repair",
+    "title": "Washing machine repair, Green Park",
+    "body": "Front load and top load, all major brands.",
+    "price": 499,
+    "rating": 4.7
+  },
+  {
+    "id": 53,
+    "category": "moving",
+    "title": "Two bedroom home shifting, Green Park",
+    "body": "Packing, loading and unloading by a team of four.",
+    "price": 6099,
+    "rating": 4.5
+  },
+  {
+    "id": 54,
+    "category": "cleaning",
+    "title": "Deep home cleaning, Green Park",
+    "body": "Every room, with windows, fans and balcony.",
+    "price": 2599,
+    "rating": 4.3
+  },
+  {
+    "id": 55,
+    "category": "plumbing",
+    "title": "Bathroom pipe fitting, Green Park",
+    "body": "New pipe lines for showers, geysers and basins.",
+    "price": 999,
+    "rating": 4.1
+  },
+  {
+    "id": 56,
+    "category": "electrical",
+    "title": "Full home wiring check, Green Park",
+    "body": "Every switchboard tested, with a written safety report.",
+    "price": 899,
+    "rating": 4.8
+  },
+  {
+    "id": 57,
+    "category": "painting",
+    "title": "Texture wall design, Green Park",
+    "body": "Pick from twelve patterns for your feature wall.",
+    "price": 5099,
+    "rating": 4.6
+  },
+  {
+    "id": 58,
+    "category": "repair",
+    "title": "AC service and gas refill, Green Park",
+    "body": "Deep clean, gas pressure check and cooling test.",
+    "price": 699,
+    "rating": 4.4
+  },
+  {
+    "id": 59,
+    "category": "moving",
+    "title": "Single item delivery, Green Park",
+    "body": "Fridge, sofa or bed moved anywhere in the city.",
+    "price": 899,
+    "rating": 4.2
+  },
+  {
+    "id": 60,
+    "category": "cleaning",
+    "title": "Kitchen deep cleaning, Green Park",
+    "body": "Chimney, tiles, cabinets and hob degreased.",
+    "price": 1299,
+    "rating": 4.9
+  },
+  {
+    "id": 61,
+    "category": "plumbing",
+    "title": "Blocked drain cleaning, Green Park",
+    "body": "Machine cleaning for kitchen and bathroom drains.",
+    "price": 599,
+    "rating": 4.7
+  },
+  {
+    "id": 62,
+    "category": "electrical",
+    "title": "Inverter and battery setup, Green Park",
+    "body": "Installation with a load test before handover.",
+    "price": 749,
+    "rating": 4.5
+  },
+  {
+    "id": 63,
+    "category": "painting",
+    "title": "Door and window polish, Green Park",
+    "body": "Sanding and a smooth, water resistant finish.",
+    "price": 1399,
+    "rating": 4.3
+  },
+  {
+    "id": 64,
+    "category": "repair",
+    "title": "Sofa and chair repair, Green Park",
+    "body": "Broken frames, loose joints and worn springs fixed.",
+    "price": 849,
+    "rating": 4.1
+  },
+  {
+    "id": 65,
+    "category": "moving",
+    "title": "Office relocation, Green Park",
+    "body": "Weekend moves, so work starts on time on Monday.",
+    "price": 12099,
+    "rating": 4.8
+  },
+  {
+    "id": 66,
+    "category": "cleaning",
+    "title": "Sofa shampooing, Green Park",
+    "body": "Stain removal and fast drying, per three seats.",
+    "price": 699,
+    "rating": 4.6
+  },
+  {
+    "id": 67,
+    "category": "plumbing",
+    "title": "Water tank cleaning, Green Park",
+    "body": "Full scrub, sludge removal and disinfection.",
+    "price": 799,
+    "rating": 4.4
+  },
+  {
+    "id": 68,
+    "category": "electrical",
+    "title": "Smart light setup, Green Park",
+    "body": "Bulbs, strips and app pairing done for you.",
+    "price": 549,
+    "rating": 4.2
+  },
+  {
+    "id": 69,
+    "category": "painting",
+    "title": "Damp wall treatment, Green Park",
+    "body": "Leak check, waterproofing and touch up paint.",
+    "price": 2299,
+    "rating": 4.9
+  },
+  {
+    "id": 70,
+    "category": "repair",
+    "title": "Door lock replacement, Green Park",
+    "body": "Standard and digital locks fitted in an hour.",
+    "price": 449,
+    "rating": 4.7
+  },
+  {
+    "id": 71,
+    "category": "moving",
+    "title": "Packing only service, Green Park",
+    "body": "Boxes, bubble wrap and labels included.",
+    "price": 1599,
+    "rating": 4.5
+  },
+  {
+    "id": 72,
+    "category": "cleaning",
+    "title": "Move in cleaning, Green Park",
+    "body": "A spotless home before your boxes arrive.",
+    "price": 1999,
+    "rating": 4.3
+  },
+  {
+    "id": 73,
+    "category": "plumbing",
+    "title": "Leaking tap repair, Old Town",
+    "body": "Washer and cartridge replaced the same day, with parts included.",
+    "price": 399,
+    "rating": 4.1
+  },
+  {
+    "id": 74,
+    "category": "electrical",
+    "title": "Ceiling fan installation, Old Town",
+    "body": "Fitting, wiring check and speed regulator setup.",
+    "price": 449,
+    "rating": 4.8
+  },
+  {
+    "id": 75,
+    "category": "painting",
+    "title": "One room repaint, Old Town",
+    "body": "Two coats, masking and clean up included.",
+    "price": 3649,
+    "rating": 4.6
+  },
+  {
+    "id": 76,
+    "category": "repair",
+    "title": "Washing machine repair, Old Town",
+    "body": "Front load and top load, all major brands.",
+    "price": 549,
+    "rating": 4.4
+  },
+  {
+    "id": 77,
+    "category": "moving",
+    "title": "Two bedroom home shifting, Old Town",
+    "body": "Packing, loading and unloading by a team of four.",
+    "price": 6149,
+    "rating": 4.2
+  },
+  {
+    "id": 78,
+    "category": "cleaning",
+    "title": "Deep home cleaning, Old Town",
+    "body": "Every room, with windows, fans and balcony.",
+    "price": 2649,
+    "rating": 4.9
+  },
+  {
+    "id": 79,
+    "category": "plumbing",
+    "title": "Bathroom pipe fitting, Old Town",
+    "body": "New pipe lines for showers, geysers and basins.",
+    "price": 1049,
+    "rating": 4.7
+  },
+  {
+    "id": 80,
+    "category": "electrical",
+    "title": "Full home wiring check, Old Town",
+    "body": "Every switchboard tested, with a written safety report.",
+    "price": 949,
+    "rating": 4.5
+  },
+  {
+    "id": 81,
+    "category": "painting",
+    "title": "Texture wall design, Old Town",
+    "body": "Pick from twelve patterns for your feature wall.",
+    "price": 5149,
+    "rating": 4.3
+  },
+  {
+    "id": 82,
+    "category": "repair",
+    "title": "AC service and gas refill, Old Town",
+    "body": "Deep clean, gas pressure check and cooling test.",
+    "price": 749,
+    "rating": 4.1
+  },
+  {
+    "id": 83,
+    "category": "moving",
+    "title": "Single item delivery, Old Town",
+    "body": "Fridge, sofa or bed moved anywhere in the city.",
+    "price": 949,
+    "rating": 4.8
+  },
+  {
+    "id": 84,
+    "category": "cleaning",
+    "title": "Kitchen deep cleaning, Old Town",
+    "body": "Chimney, tiles, cabinets and hob degreased.",
+    "price": 1349,
+    "rating": 4.6
+  },
+  {
+    "id": 85,
+    "category": "plumbing",
+    "title": "Blocked drain cleaning, Old Town",
+    "body": "Machine cleaning for kitchen and bathroom drains.",
+    "price": 649,
+    "rating": 4.4
+  },
+  {
+    "id": 86,
+    "category": "electrical",
+    "title": "Inverter and battery setup, Old Town",
+    "body": "Installation with a load test before handover.",
+    "price": 799,
+    "rating": 4.2
+  },
+  {
+    "id": 87,
+    "category": "painting",
+    "title": "Door and window polish, Old Town",
+    "body": "Sanding and a smooth, water resistant finish.",
+    "price": 1449,
+    "rating": 4.9
+  },
+  {
+    "id": 88,
+    "category": "repair",
+    "title": "Sofa and chair repair, Old Town",
+    "body": "Broken frames, loose joints and worn springs fixed.",
+    "price": 899,
+    "rating": 4.7
+  },
+  {
+    "id": 89,
+    "category": "moving",
+    "title": "Office relocation, Old Town",
+    "body": "Weekend moves, so work starts on time on Monday.",
+    "price": 12149,
+    "rating": 4.5
+  },
+  {
+    "id": 90,
+    "category": "cleaning",
+    "title": "Sofa shampooing, Old Town",
+    "body": "Stain removal and fast drying, per three seats.",
+    "price": 749,
+    "rating": 4.3
+  },
+  {
+    "id": 91,
+    "category": "plumbing",
+    "title": "Water tank cleaning, Old Town",
+    "body": "Full scrub, sludge removal and disinfection.",
+    "price": 849,
+    "rating": 4.1
+  },
+  {
+    "id": 92,
+    "category": "electrical",
+    "title": "Smart light setup, Old Town",
+    "body": "Bulbs, strips and app pairing done for you.",
+    "price": 599,
+    "rating": 4.8
+  },
+  {
+    "id": 93,
+    "category": "painting",
+    "title": "Damp wall treatment, Old Town",
+    "body": "Leak check, waterproofing and touch up paint.",
+    "price": 2349,
+    "rating": 4.6
+  },
+  {
+    "id": 94,
+    "category": "repair",
+    "title": "Door lock replacement, Old Town",
+    "body": "Standard and digital locks fitted in an hour.",
+    "price": 499,
+    "rating": 4.4
+  },
+  {
+    "id": 95,
+    "category": "moving",
+    "title": "Packing only service, Old Town",
+    "body": "Boxes, bubble wrap and labels included.",
+    "price": 1649,
+    "rating": 4.2
+  },
+  {
+    "id": 96,
+    "category": "cleaning",
+    "title": "Move in cleaning, Old Town",
+    "body": "A spotless home before your boxes arrive.",
+    "price": 2049,
+    "rating": 4.9
+  },
+  {
+    "id": 97,
+    "category": "plumbing",
+    "title": "Leaking tap repair, River Side",
+    "body": "Washer and cartridge replaced the same day, with parts included.",
+    "price": 449,
+    "rating": 4.7
+  },
+  {
+    "id": 98,
+    "category": "electrical",
+    "title": "Ceiling fan installation, River Side",
+    "body": "Fitting, wiring check and speed regulator setup.",
+    "price": 499,
+    "rating": 4.5
+  },
+  {
+    "id": 99,
+    "category": "painting",
+    "title": "One room repaint, River Side",
+    "body": "Two coats, masking and clean up included.",
+    "price": 3699,
+    "rating": 4.3
+  },
+  {
+    "id": 100,
+    "category": "repair",
+    "title": "Washing machine repair, River Side",
+    "body": "Front load and top load, all major brands.",
+    "price": 599,
+    "rating": 4.1
+  }
+]

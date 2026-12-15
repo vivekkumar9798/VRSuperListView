@@ -1,6 +1,7 @@
 package com.tecorb.vrsuperlistview
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vivekkumar9798.superlist.Edge
 import io.github.vivekkumar9798.superlist.SuperListController
@@ -11,8 +12,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-class FeedViewModel : ViewModel() {
-    val repository = FakeRepository()
+class FeedViewModel(application: Application) : AndroidViewModel(application) {
+    val repository = FakeRepository { FakeContent.posts(application) }
     val controller = SuperListController()
     private val mutablePosts = MutableStateFlow<List<Post>>(emptyList())
     val posts: StateFlow<List<Post>> = mutablePosts
@@ -32,7 +33,7 @@ class FeedViewModel : ViewModel() {
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                val posts = repository.page(1).map(::post)
+                val posts = repository.page(1)
                 page = 1
                 mutablePosts.value = posts
                 controller.showItems(isEmpty = posts.isEmpty())
@@ -46,7 +47,7 @@ class FeedViewModel : ViewModel() {
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                val posts = repository.page(page + 1).map(::post)
+                val posts = repository.page(page + 1)
                 page++
                 mutablePosts.update { it + posts }
                 controller.loadMoreSucceeded(Edge.BOTTOM, addedCount = posts.size)
@@ -57,6 +58,4 @@ class FeedViewModel : ViewModel() {
     }
 
     fun delete(post: Post) = mutablePosts.update { it - post }
-
-    private fun post(id: Int) = Post(id, "Post $id", "Swipe sideways to remove this post")
 }

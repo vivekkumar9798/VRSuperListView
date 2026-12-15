@@ -157,4 +157,28 @@ class LoadMoreViewTest {
         list.showRows(1..50)
         assertEquals(1, calls)
     }
+
+    @Test fun `a new page does not lay out the screen again`() {
+        val list = list()
+        list.showRows(1..50)
+        var layouts = 0
+        list.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> layouts++ }
+        adapter.submitAndWait(rows(1..70))
+        idle()
+        assertEquals(0, layouts)
+        list.recyclerView.jumpTo(69)
+    }
+
+    @Test fun `top indicator waits until the first row is visible`() {
+        val list = list(stackFromEnd = true)
+        list.setOnLoadMoreListener(TOP) { calls++ }
+        list.showRows(1..50)
+        list.recyclerView.jumpTo(15)
+        assertEquals(LoadMoreState.Loading, list.controller.state.value.top)
+        assertFalse(list.findViewById<View>(R.id.vrsl_progress)?.isShown == true)
+        list.recyclerView.jumpTo(0)
+        assertTrue(list.findViewById<View>(R.id.vrsl_progress).isShown)
+        list.recyclerView.jumpTo(30)
+        assertFalse(list.findViewById<View>(R.id.vrsl_progress).isShown)
+    }
 }

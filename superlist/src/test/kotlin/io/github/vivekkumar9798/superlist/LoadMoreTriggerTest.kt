@@ -30,4 +30,10 @@ class LoadMoreTriggerTest {
         assertTrue(top.shouldLoad(10, 20, 50, 1))
         assertFalse(top.shouldLoad(11, 20, 50, 1))
     }
+
+    @Test fun `loads three screens ahead by default`() {
+        val default = LoadMoreTrigger(Edge.BOTTOM)
+        assertTrue(default.shouldLoad(0, 9, 40, 1))
+        assertFalse(default.shouldLoad(0, 9, 41, 1))
+    }
 }

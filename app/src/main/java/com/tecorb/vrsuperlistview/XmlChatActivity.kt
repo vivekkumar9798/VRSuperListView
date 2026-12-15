@@ -43,8 +43,9 @@ class XmlChatActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityXmlChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        applyScreenInsets(binding.root, binding.toolbar, binding.list)
+        applyScreenInsets(binding.root, binding.list)
         binding.toolbar.setTitle(R.string.xml_chat)
+        binding.toolbar.setNavigationOnClickListener { finish() }
 
         with(binding.list) {
             controller = viewModel.controller

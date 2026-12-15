@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -23,8 +24,12 @@ class XmlListActivity : AppCompatActivity() {
         idOf = { it.id },
         inflate = { inflater, parent, _ -> ItemPostBinding.inflate(inflater, parent, false) },
         bind = { row, post ->
+            row.icon.setImageResource(post.category.icon)
+            row.icon.backgroundTintList = ContextCompat.getColorStateList(this, post.category.color)
             row.title.text = post.title
             row.body.text = post.body
+            row.price.text = getString(R.string.price, post.price)
+            row.rating.text = post.rating.toString()
         },
     )
 
@@ -33,11 +38,12 @@ class XmlListActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityXmlListBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        applyScreenInsets(binding.root, binding.toolbar, binding.list)
+        applyScreenInsets(binding.root, binding.list)
         setUpToolbar()
 
         with(binding.list) {
             controller = viewModel.controller
+            if (intent.getBooleanExtra(EXTRA_GRID, false)) spanCount = 2
             setAdapter(adapter)
             setOnRefreshListener { viewModel.loadFirstPage() }
             setOnRetryListener { viewModel.loadFirstPage() }
@@ -57,6 +63,7 @@ class XmlListActivity : AppCompatActivity() {
 
     private fun setUpToolbar() {
         binding.toolbar.setTitle(R.string.xml_list)
+        binding.toolbar.setNavigationOnClickListener { finish() }
         binding.toolbar.inflateMenu(R.menu.list)
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {

@@ -53,6 +53,7 @@ public class VRSuperListView @JvmOverloads constructor(
     private var errorView: View? = null
     private var topLoadMoreView: View? = null
     private var stackFromEnd = false
+    private var rowSpacing: RowSpacing? = null
 
     private var dataAdapter: RecyclerView.Adapter<*>? = null
     private var refreshListener: (() -> Unit)? = null
@@ -103,6 +104,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
     init {
         swipeRefreshLayout.isEnabled = false
+        recyclerView.setHasFixedSize(true)
         swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
             recyclerView.isVisible && recyclerView.canScrollVertically(-1)
         }
@@ -120,7 +122,6 @@ public class VRSuperListView @JvmOverloads constructor(
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = scheduleEdgeCheck()
         })
-        recyclerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scheduleEdgeCheck() }
         context.withStyledAttributes(attrs, R.styleable.VRSuperListView, defStyleAttr) {
             loadingLayout = getResourceId(R.styleable.VRSuperListView_vrsl_loadingLayout, loadingLayout)
             emptyLayout = getResourceId(R.styleable.VRSuperListView_vrsl_emptyLayout, emptyLayout)
@@ -132,14 +133,13 @@ public class VRSuperListView @JvmOverloads constructor(
 
             val divider = getDrawable(R.styleable.VRSuperListView_vrsl_divider)
             val defaultHeight = divider?.intrinsicHeight?.coerceAtLeast(1) ?: 0
-            recyclerView.addItemDecoration(
-                RowSpacing(
-                    divider = divider,
-                    dividerHeight = size(R.styleable.VRSuperListView_vrsl_dividerHeight, defaultHeight),
-                    horizontal = size(R.styleable.VRSuperListView_vrsl_horizontalSpacing, 0),
-                    vertical = size(R.styleable.VRSuperListView_vrsl_verticalSpacing, 0),
-                ),
+            rowSpacing = RowSpacing(
+                divider = divider,
+                dividerHeight = size(R.styleable.VRSuperListView_vrsl_dividerHeight, defaultHeight),
+                horizontal = size(R.styleable.VRSuperListView_vrsl_horizontalSpacing, 0),
+                vertical = size(R.styleable.VRSuperListView_vrsl_verticalSpacing, 0),
             )
+            rowSpacing?.let(recyclerView::addItemDecoration)
 
             val padding = size(R.styleable.VRSuperListView_vrsl_listPadding, 0)
             recyclerView.setPaddingRelative(
@@ -260,7 +260,14 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun renderLoadMore(state: SuperListState) {
         footer.state = if (Edge.BOTTOM in loadMoreListeners) state.bottom else LoadMoreState.Idle
-        val showTop = Edge.TOP in loadMoreListeners && state.content == ContentState.Content && state.top.hasIndicator
+        renderTopLoadMore(state)
+    }
+
+    private fun renderTopLoadMore(state: SuperListState) {
+        val showTop = Edge.TOP in loadMoreListeners &&
+            state.content == ContentState.Content &&
+            state.top.hasIndicator &&
+            (recyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() == 0
         topLoadMoreView = show(topLoadMoreView, loadMoreLayout, showTop) { view ->
             view.updateLayoutParams<LayoutParams> {
                 bottomToBottom = LayoutParams.UNSET
@@ -282,6 +289,7 @@ public class VRSuperListView @JvmOverloads constructor(
         val total = dataCount()
         val first = manager.findFirstVisibleItemPosition().coerceAtMost(total - 1)
         val last = manager.findLastVisibleItemPosition().coerceAtMost(total - 1)
+        renderTopLoadMore(controller.state.value)
         val generation = controller.state.value.generation
         for (trigger in triggers) {
             val listener = loadMoreListeners[trigger.edge] ?: continue
@@ -332,7 +340,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun onDataChanged() {
         controller.itemsChanged(isEmpty = dataCount() == 0)
-        recyclerView.invalidateItemDecorations()
+        if (rowSpacing?.hasRowGap == true) recyclerView.invalidateItemDecorations()
     }
 
     private fun dataCount(): Int = dataAdapter?.itemCount ?: 0
@@ -340,13 +348,9 @@ public class VRSuperListView @JvmOverloads constructor(
     private fun applyLayoutManager() {
         val position = (recyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
         recyclerView.layoutManager = if (spanCount == 1) {
-            LinearLayoutManager(context).also { it.stackFromEnd = stackFromEnd }
+            ListLayout().also { it.stackFromEnd = stackFromEnd }
         } else {
-            GridLayoutManager(context, spanCount).also { grid ->
-                grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                    override fun getSpanSize(position: Int) = if (position < dataCount()) 1 else grid.spanCount
-                }
-            }
+            GridLayout(spanCount)
         }
         if (position != null && position >= 0) recyclerView.scrollToPosition(position)
     }
@@ -360,6 +364,26 @@ public class VRSuperListView @JvmOverloads constructor(
         endToEnd = LayoutParams.PARENT_ID
         topToTop = LayoutParams.PARENT_ID
         bottomToBottom = LayoutParams.PARENT_ID
+    }
+
+    private inner class ListLayout : LinearLayoutManager(context) {
+        override fun onLayoutCompleted(state: RecyclerView.State?) {
+            super.onLayoutCompleted(state)
+            scheduleEdgeCheck()
+        }
+    }
+
+    private inner class GridLayout(columns: Int) : GridLayoutManager(context, columns) {
+        init {
+            spanSizeLookup = object : SpanSizeLookup() {
+                override fun getSpanSize(position: Int) = if (position < dataCount()) 1 else spanCount
+            }
+        }
+
+        override fun onLayoutCompleted(state: RecyclerView.State?) {
+            super.onLayoutCompleted(state)
+            scheduleEdgeCheck()
+        }
     }
 
     private companion object {

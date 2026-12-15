@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="brand">#FF4F46E5</color>
+    <color name="brand_light">#FFA5B4FC</color>
+    <color name="brand_dark">#FF1E1B4B</color>
+    <color name="indigo">#FF4F46E5</color>
+    <color name="violet">#FF7C3AED</color>
+    <color name="teal">#FF0F766E</color>
+    <color name="blue">#FF0369A1</color>
+    <color name="pink">#FFBE185D</color>
+    <color name="orange">#FFC2410C</color>
+    <color name="star">#FFF59E0B</color>
 </resources>
