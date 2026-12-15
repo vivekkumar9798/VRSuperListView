@@ -4,9 +4,11 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 plugins {
     alias(libs.plugins.kotlin.jvm)
     `java-library`
+    `maven-publish`
 }
 
 java {
+    withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
 }
@@ -25,4 +27,15 @@ kotlin {
 dependencies {
     api(libs.lib.coroutines.core)
     testImplementation(libs.junit)
+}
+
+publishing {
+    publications {
+        register<MavenPublication>("release") {
+            groupId = "com.github.vivekkumar9798"
+            artifactId = "VRSuperListView-core"
+            version = System.getenv("VERSION") ?: "1.0.0"
+            from(components["java"])
+        }
+    }
 }

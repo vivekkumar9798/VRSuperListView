@@ -120,6 +120,7 @@ public class VRSuperListView @JvmOverloads constructor(
     init {
         swipeRefreshLayout.isEnabled = false
         recyclerView.setHasFixedSize(true)
+        recyclerView.itemAnimator = RowAnimator(entrance)
         swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
             recyclerView.isVisible && recyclerView.canScrollVertically(-1)
         }
@@ -138,7 +139,7 @@ public class VRSuperListView @JvmOverloads constructor(
                 entrance.onAttached(view, position, recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE)
             }
 
-            override fun onChildViewDetachedFromWindow(view: View) = entrance.onDetached(view)
+            override fun onChildViewDetachedFromWindow(view: View) = entrance.finish(view)
         })
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = scheduleEdgeCheck()
@@ -187,6 +188,9 @@ public class VRSuperListView @JvmOverloads constructor(
             }
             adapter.registerAdapterDataObserver(dataObserver)
         }
+        val previous = recyclerView.adapter as? ConcatAdapter
+        recyclerView.adapter = null
+        previous?.adapters?.forEach(previous::removeAdapter)
         recyclerView.adapter = adapter?.let { ConcatAdapter(it, footer) }
     }
 
@@ -345,7 +349,7 @@ public class VRSuperListView @JvmOverloads constructor(
         button?.isVisible = retryListener != null
         val target = button ?: error
         target.setOnClickListener {
-            retryListener?.let { listener ->
+            retryListener?.takeIf { controller.state.value.content is ContentState.Error }?.let { listener ->
                 controller.showLoading()
                 listener()
             }

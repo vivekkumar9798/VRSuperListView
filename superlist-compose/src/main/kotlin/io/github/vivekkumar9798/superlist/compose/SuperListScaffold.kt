@@ -53,7 +53,7 @@ internal fun SuperListScaffold(
                 ContentState.Empty -> Pullable { empty() }
                 is ContentState.Error -> Pullable {
                     error(content.cause) {
-                        if (onRetry != null) {
+                        if (onRetry != null && controller.state.value.content is ContentState.Error) {
                             controller.showLoading()
                             onRetry()
                         }

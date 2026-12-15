@@ -2,6 +2,7 @@ package io.github.vivekkumar9798.superlist.view
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
@@ -44,29 +45,32 @@ internal class RowEntrance {
         val order = if (scrolling) 0 else startedInPass.coerceAtMost(ItemAnimation.MAX_STAGGERED)
         startedInPass++
 
-        row.alpha = animation.startAlpha
-        row.translationX = animation.offsetXDp(position) * density
-        row.translationY = animation.offsetYDp * density
-        row.scaleX = animation.startScale
-        row.scaleY = animation.startScale
-        row.rotationX = animation.startRotationX
-        row.animate()
-            .alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).rotationX(0f)
-            .setStartDelay(order * ItemAnimation.STAGGER_MILLIS.toLong())
-            .setDuration(ItemAnimation.DURATION_MILLIS.toLong())
-            .setInterpolator(if (animation.overshoots) overshoot else slowDown)
-            .setListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationCancel(animator: Animator) = settle(row)
-                override fun onAnimationEnd(animator: Animator) = release(row)
-            })
-        row.setTag(R.id.vrsl_entering, true)
+        val current = animation
+        val offsetX = current.offsetXDp(position) * density
+        val offsetY = current.offsetYDp * density
+        finish(row)
+        place(row, current, offsetX, offsetY, alphaDone = 0f, moveDone = 0f)
+        val animator = ValueAnimator.ofFloat(0f, 1f)
+        animator.startDelay = order * ItemAnimation.STAGGER_MILLIS.toLong()
+        animator.duration = ItemAnimation.DURATION_MILLIS.toLong()
+        animator.interpolator = null
+        animator.addUpdateListener {
+            val time = it.animatedFraction
+            val curve = if (current.overshoots) overshoot else slowDown
+            place(row, current, offsetX, offsetY, slowDown.getInterpolation(time), curve.getInterpolation(time))
+        }
+        animator.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                row.setTag(R.id.vrsl_entering, null)
+                place(row, current, offsetX, offsetY, alphaDone = 1f, moveDone = 1f)
+            }
+        })
+        row.setTag(R.id.vrsl_entering, animator)
+        animator.start()
     }
 
-    fun onDetached(row: View) {
-        if (row.getTag(R.id.vrsl_entering) != true) return
-        row.animate().cancel()
-        settle(row)
-        release(row)
+    fun finish(row: View) {
+        (row.getTag(R.id.vrsl_entering) as? ValueAnimator)?.end()
     }
 
     private fun markSeen(position: Int): Boolean {
@@ -82,17 +86,20 @@ internal class RowEntrance {
         return true
     }
 
-    private fun settle(row: View) {
-        row.alpha = 1f
-        row.translationX = 0f
-        row.translationY = 0f
-        row.scaleX = 1f
-        row.scaleY = 1f
-        row.rotationX = 0f
-    }
-
-    private fun release(row: View) {
-        row.setTag(R.id.vrsl_entering, null)
-        row.animate().setListener(null).setStartDelay(0).interpolator = null
+    private fun place(
+        row: View,
+        animation: ItemAnimation,
+        offsetX: Float,
+        offsetY: Float,
+        alphaDone: Float,
+        moveDone: Float,
+    ) {
+        val left = 1f - moveDone
+        row.alpha = animation.startAlpha + (1f - animation.startAlpha) * alphaDone
+        row.translationX = offsetX * left
+        row.translationY = offsetY * left
+        row.scaleX = 1f - (1f - animation.startScale) * left
+        row.scaleY = row.scaleX
+        row.rotationX = animation.startRotationX * left
     }
 }
