@@ -17,6 +17,7 @@ import io.github.vivekkumar9798.superlist.compose.state.SuperListDefaults
 import io.github.vivekkumar9798.superlist.compose.state.rememberSuperListController
 import io.github.vivekkumar9798.superlist.controller.SuperListController
 import io.github.vivekkumar9798.superlist.expansion.ExpansionState
+import io.github.vivekkumar9798.superlist.log.SuperListEvent
 
 @Composable
 public fun <G : Any, C : Any> VRExpandableList(
@@ -72,7 +73,11 @@ public fun <G : Any, C : Any> VRExpandableList(
         val moving = if (itemAnimation == ItemAnimation.NONE) Modifier.animateItem() else Modifier
         Box(moving) {
             if (row.child == null) {
-                groupContent(row.group, row.expanded) { expansion.toggle(groupKey(row.group)) }
+                groupContent(row.group, row.expanded) {
+                    val id = groupKey(row.group)
+                    expansion.toggle(id)
+                    controller.log(SuperListEvent.GroupToggled(id, expansion.isExpanded(id)))
+                }
             } else {
                 childContent(row.group, row.child)
             }
@@ -85,4 +90,6 @@ private data class ExpandableRow<G : Any, C : Any>(
     val group: G,
     val expanded: Boolean,
     val child: C?,
-)
+) {
+    override fun toString(): String = (child ?: group).toString()
+}

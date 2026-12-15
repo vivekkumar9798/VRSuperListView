@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Parcelable
 import android.util.AttributeSet
+import android.util.Log
 import android.util.SparseArray
 import android.view.LayoutInflater
 import android.view.View
@@ -28,11 +29,14 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSnapHelper
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
 import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.log.SuperListEvent
+import io.github.vivekkumar9798.superlist.log.SuperListLogger
 import io.github.vivekkumar9798.superlist.model.ContentState
 import io.github.vivekkumar9798.superlist.model.Edge
 import io.github.vivekkumar9798.superlist.model.LoadMoreState
@@ -142,9 +146,16 @@ public class VRSuperListView @JvmOverloads constructor(
     public var controller: SuperListController = SuperListController()
         set(value) {
             field = value
+            logger?.let { value.logger = it }
             triggers = newTriggers(loadMoreThreshold)
             render(value.state.value)
             if (isAttachedToWindow) collectState()
+        }
+
+    public var logger: SuperListLogger? = null
+        set(value) {
+            field = value
+            controller.logger = value
         }
 
     public var spanCount: Int = 1
@@ -283,6 +294,7 @@ public class VRSuperListView @JvmOverloads constructor(
         dataAdapter?.unregisterAdapterDataObserver(dataObserver)
         dataAdapter = adapter
         stickyHeader.adapter = adapter
+        (adapter as? ExpandableAdapter<*, *, *, *>)?.onEvent = { controller.log(it) }
         if (adapter != null) {
             if (adapter.stateRestorationPolicy == RecyclerView.Adapter.StateRestorationPolicy.ALLOW) {
                 adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -408,12 +420,23 @@ public class VRSuperListView @JvmOverloads constructor(
         render(controller.state.value)
     }
 
+    public fun enableLogs(tag: String = "VRSuperList") {
+        logger = SuperListLogger { Log.d(tag, it.toString()) }
+    }
+
+    public fun disableLogs() {
+        logger = null
+    }
+
     public fun enableSwipeToDismiss(
         canDismiss: (position: Int) -> Boolean = { true },
         onDismiss: (position: Int) -> Boolean,
     ) {
         disableSwipeToDismiss()
-        val callback = SwipeToDismissCallback(::dataCount, ::isHorizontal, canDismiss, onDismiss)
+        val callback = SwipeToDismissCallback(::dataCount, ::isHorizontal, canDismiss) { position ->
+            val item = itemAt(position)
+            onDismiss(position).also { controller.log(SuperListEvent.ItemDismissed(position, item, accepted = it)) }
+        }
         swipeCallback = callback
         touchHelper = ItemTouchHelper(callback).also { it.attachToRecyclerView(recyclerView) }
     }
@@ -429,7 +452,9 @@ public class VRSuperListView @JvmOverloads constructor(
         onMove: (from: Int, to: Int) -> Boolean,
     ) {
         disableDragToReorder()
-        val callback = DragToReorderCallback(::dataCount, ::dragDirections, canDrag, onMove)
+        val callback = DragToReorderCallback(::dataCount, ::dragDirections, canDrag) { from, to ->
+            onMove(from, to).also { if (it) controller.log(SuperListEvent.ItemMoved(from, to)) }
+        }
         dragCallback = callback
         dragHelper = ItemTouchHelper(callback).also { it.attachToRecyclerView(recyclerView) }
     }
@@ -624,7 +649,7 @@ public class VRSuperListView @JvmOverloads constructor(
         if (itemClickListener == null || dataAdapter is ExpandableAdapter<*, *, *, *>) return
         row.setOnClickListener {
             val position = recyclerView.getChildAdapterPosition(it)
-            if (position in 0 until dataCount()) itemClickListener?.invoke(position)
+            if (position in 0 until dataCount()) onItemClick(position)
         }
     }
 
@@ -676,8 +701,20 @@ public class VRSuperListView @JvmOverloads constructor(
     private fun clickStickyHeader(position: Int) {
         when (val adapter = dataAdapter) {
             is ExpandableAdapter<*, *, *, *> -> adapter.click(position)
-            else -> itemClickListener?.invoke(position)
+            else -> onItemClick(position)
         }
+    }
+
+    private fun onItemClick(position: Int) {
+        val listener = itemClickListener ?: return
+        controller.log(SuperListEvent.ItemClicked(position, itemAt(position)))
+        listener(position)
+    }
+
+    private fun itemAt(position: Int): Any? = when (val adapter = dataAdapter) {
+        is ListAdapter<*, *> -> adapter.currentList.getOrNull(position)
+        is ExpandableAdapter<*, *, *, *> -> adapter.childAt(position) ?: adapter.groupAt(position)
+        else -> null
     }
 
     private fun onLayoutFinished() {

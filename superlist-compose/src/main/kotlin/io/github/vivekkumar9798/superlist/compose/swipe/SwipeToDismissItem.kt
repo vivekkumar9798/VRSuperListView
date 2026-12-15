@@ -16,6 +16,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import io.github.vivekkumar9798.superlist.compose.log.LocalDismissLog
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -32,6 +33,7 @@ public fun SwipeToDismissItem(
 ) {
     val state = rememberSwipeToDismissBoxState()
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentLog by rememberUpdatedState(LocalDismissLog.current)
 
     var width by remember { mutableIntStateOf(0) }
 
@@ -39,7 +41,12 @@ public fun SwipeToDismissItem(
         if (state.currentValue != SwipeToDismissBoxValue.Settled) state.snapTo(SwipeToDismissBoxValue.Settled)
         snapshotFlow { state.isFullySwiped(width) }
             .filter { it }
-            .collect { if (!currentOnDismiss()) state.slideBack() }
+            .collect {
+                val log = currentLog
+                val accepted = currentOnDismiss()
+                log(accepted)
+                if (!accepted) state.slideBack()
+            }
     }
 
     SwipeToDismissBox(

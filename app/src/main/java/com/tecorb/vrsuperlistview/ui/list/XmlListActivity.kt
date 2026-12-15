@@ -59,6 +59,7 @@ class XmlListActivity : AppCompatActivity() {
         applyScreenInsets(binding.root, binding.list)
         with(binding.list) {
             controller = viewModel.controller
+            enableLogs()
             if (intent.getBooleanExtra(EXTRA_GRID, false)) spanCount = 2
             setAdapter(adapter)
             setOnRefreshListener { viewModel.loadFirstPage() }

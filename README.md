@@ -323,6 +323,34 @@ Rows can animate in the first time they are seen. Rows that appear together star
 
 In Compose, setting an animation also animates rows that move or leave, so do not add `Modifier.animateItem()` yourself. The system setting that turns animations off is respected.
 
+## Logs
+
+One call prints everything the list does to Logcat:
+
+- XML: `list.enableLogs()`
+- Compose: `controller.enableLogs()`
+
+```
+D/VRSuperList: Showing Content
+D/VRSuperList: Clicked row 3: Post(id=4, title=Tap repair)
+D/VRSuperList: Deleted row 2: Post(id=3, title=Room repaint)
+D/VRSuperList: Moved row 1 to 2
+D/VRSuperList: Opened group 7
+D/VRSuperList: Refresh started
+D/VRSuperList: Page loaded at BOTTOM: 20 rows
+D/VRSuperList: Page failed at BOTTOM: java.io.IOException: offline
+```
+
+Pass your own tag with `enableLogs("MyScreen")`. To send events somewhere else, set a logger:
+
+```kotlin
+controller.logger = SuperListLogger { event -> analytics.track(event.toString()) }
+```
+
+Events are types such as `SuperListEvent.ItemClicked(position, item)`, so you can pick the ones you want. In Compose the click belongs to your own row, so report it yourself: `controller.log(SuperListEvent.ItemClicked(index, item))`.
+
+Logs are off by default. They print the row's data, so turn them on in debug builds only: `if (BuildConfig.DEBUG) list.enableLogs()`.
+
 ## Chat
 
 Chat starts at the newest message and loads older ones at the top. The message being read stays in place.

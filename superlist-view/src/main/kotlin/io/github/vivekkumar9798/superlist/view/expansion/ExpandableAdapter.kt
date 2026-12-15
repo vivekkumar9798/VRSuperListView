@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.AsyncListDiffer
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import io.github.vivekkumar9798.superlist.expansion.ExpansionState
+import io.github.vivekkumar9798.superlist.log.SuperListEvent
 import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
 import io.github.vivekkumar9798.superlist.view.adapter.fillStaggeredRow
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ public class ExpandableAdapter<G : Any, C : Any, GB : ViewBinding, CB : ViewBind
     private val rows = AsyncListDiffer(this, ExpandableRowDiff<G, C>(groupId, childId))
     private var groups: List<G> = emptyList()
     private var collecting: Job? = null
+    internal var onEvent: (SuperListEvent) -> Unit = {}
 
     public fun submitGroups(groups: List<G>) {
         this.groups = groups.toList()
@@ -53,7 +55,7 @@ public class ExpandableAdapter<G : Any, C : Any, GB : ViewBinding, CB : ViewBind
         val binding = if (viewType == GROUP) inflateGroup(inflater, parent) else inflateChild(inflater, parent)
         val holder = BindingListAdapter.Holder<ViewBinding>(binding)
         if (viewType == GROUP || onChildClick != null) {
-            binding.root.setOnClickListener { rowOf(holder)?.let(::onClick) }
+            binding.root.setOnClickListener { click(holder.bindingAdapterPosition) }
         }
         return holder
     }
@@ -82,15 +84,17 @@ public class ExpandableAdapter<G : Any, C : Any, GB : ViewBinding, CB : ViewBind
     }
 
     internal fun click(position: Int) {
-        rows.currentList.getOrNull(position)?.let(::onClick)
-    }
-
-    private fun rowOf(holder: RecyclerView.ViewHolder) = rows.currentList.getOrNull(holder.bindingAdapterPosition)
-
-    private fun onClick(row: ExpandableRow<G, C>) {
-        when (row) {
-            is ExpandableRow.Group -> expansion.toggle(groupId(row.group))
-            is ExpandableRow.Child -> onChildClick?.invoke(row.group, row.child)
+        when (val row = rows.currentList.getOrNull(position)) {
+            is ExpandableRow.Group -> {
+                val id = groupId(row.group)
+                expansion.toggle(id)
+                onEvent(SuperListEvent.GroupToggled(id, expansion.isExpanded(id)))
+            }
+            is ExpandableRow.Child -> {
+                onEvent(SuperListEvent.ItemClicked(position, row.child))
+                onChildClick?.invoke(row.group, row.child)
+            }
+            null -> Unit
         }
     }
 

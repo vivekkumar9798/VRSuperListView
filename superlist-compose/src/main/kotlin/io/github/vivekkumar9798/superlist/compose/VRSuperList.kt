@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import io.github.vivekkumar9798.superlist.compose.log.LoggedRow
 import io.github.vivekkumar9798.superlist.compose.paging.LoadMoreKey
 import io.github.vivekkumar9798.superlist.compose.paging.Viewport
 import io.github.vivekkumar9798.superlist.compose.reorder.rememberReorderState
@@ -35,6 +36,7 @@ import io.github.vivekkumar9798.superlist.compose.state.SuperListDefaults
 import io.github.vivekkumar9798.superlist.compose.state.SuperListFrame
 import io.github.vivekkumar9798.superlist.compose.state.rememberSuperListController
 import io.github.vivekkumar9798.superlist.controller.SuperListController
+import io.github.vivekkumar9798.superlist.log.SuperListEvent
 import io.github.vivekkumar9798.superlist.model.ContentState
 import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
@@ -86,7 +88,15 @@ public fun <T : Any> VRSuperList(
     )
     val positioned = startAtEnd(stackFromEnd, items.lastIndex, controller, listState)
     if (stackFromEnd) KeepEndVisible(listState)
-    val reorder = rememberReorderState(listState, onMove)
+    val reorder = rememberReorderState(
+        listState = listState,
+        onMove = onMove?.let { move ->
+            { from, to ->
+                move(from, to)
+                controller.log(SuperListEvent.ItemMoved(from, to))
+            }
+        },
+    )
 
     SuperListFrame(
         items = items,
@@ -104,7 +114,7 @@ public fun <T : Any> VRSuperList(
             val item = rows[index]
             val line = divider.takeIf { index < rows.lastIndex }
             val content: @Composable () -> Unit = {
-                Box { itemContent(index, item) }
+                LoggedRow(controller, index, item) { Box { itemContent(index, item) } }
                 if (line != null) Divider(dividerVisibility, line)
             }
             val dragged = reorder?.draggedKey == key(item)
