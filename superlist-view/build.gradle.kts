@@ -18,6 +18,9 @@ android {
             minCompileSdk = 34
         }
     }
+    buildFeatures {
+        viewBinding = true
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -41,6 +44,7 @@ kotlin {
 
 dependencies {
     api(project(":superlist"))
+    api(libs.lib.constraintlayout)
     api(libs.lib.recyclerview)
     api(libs.lib.swiperefreshlayout)
     implementation(libs.lib.core.ktx)

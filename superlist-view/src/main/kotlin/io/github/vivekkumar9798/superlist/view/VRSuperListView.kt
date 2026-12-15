@@ -6,11 +6,10 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.util.AttributeSet
 import android.util.SparseArray
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.withStyledAttributes
 import androidx.core.os.BundleCompat
 import androidx.core.view.children
@@ -28,6 +27,7 @@ import io.github.vivekkumar9798.superlist.LoadMoreState
 import io.github.vivekkumar9798.superlist.LoadMoreTrigger
 import io.github.vivekkumar9798.superlist.SuperListController
 import io.github.vivekkumar9798.superlist.SuperListState
+import io.github.vivekkumar9798.superlist.view.databinding.VrslSuperListViewBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,13 +37,12 @@ public class VRSuperListView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
-) : FrameLayout(context, attrs, defStyleAttr) {
+) : ConstraintLayout(context, attrs, defStyleAttr) {
 
-    private val contentFrame = FrameLayout(context)
+    private val binding = VrslSuperListViewBinding.inflate(LayoutInflater.from(context), this)
 
-    public val recyclerView: RecyclerView =
-        LayoutInflater.from(context).inflate(R.layout.vrsl_list, contentFrame, false) as RecyclerView
-    public val swipeRefreshLayout: SwipeRefreshLayout = SwipeRefreshLayout(context)
+    public val recyclerView: RecyclerView get() = binding.vrslRecycler
+    public val swipeRefreshLayout: SwipeRefreshLayout get() = binding.vrslRefresh
 
     private var loadingLayout = R.layout.vrsl_loading
     private var emptyLayout = R.layout.vrsl_empty
@@ -103,9 +102,6 @@ public class VRSuperListView @JvmOverloads constructor(
         }
 
     init {
-        addView(swipeRefreshLayout, matchParent())
-        swipeRefreshLayout.addView(contentFrame, ViewGroup.LayoutParams(MATCH, MATCH))
-        contentFrame.addView(recyclerView)
         swipeRefreshLayout.isEnabled = false
         swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
             recyclerView.isVisible && recyclerView.canScrollVertically(-1)
@@ -267,7 +263,7 @@ public class VRSuperListView @JvmOverloads constructor(
         val showTop = Edge.TOP in loadMoreListeners && state.content == ContentState.Content && state.top.hasIndicator
         topLoadMoreView = show(topLoadMoreView, loadMoreLayout, showTop) { view ->
             view.updateLayoutParams<LayoutParams> {
-                gravity = Gravity.TOP
+                bottomToBottom = LayoutParams.UNSET
                 topMargin = recyclerView.paddingTop
             }
         }
@@ -304,8 +300,9 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun show(current: View?, layout: Int, visible: Boolean, onCreate: (View) -> Unit = {}): View? {
         if (current == null && !visible) return null
-        val view = current ?: LayoutInflater.from(context).inflate(layout, contentFrame, false).also {
-            contentFrame.addView(it)
+        val view = current ?: LayoutInflater.from(context).inflate(layout, binding.vrslContent, false).also {
+            binding.vrslContent.addView(it)
+            it.updateLayoutParams<LayoutParams> { fillParent() }
             onCreate(it)
         }
         view.isVisible = visible
@@ -356,10 +353,16 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun TypedArray.size(index: Int, default: Int) = getDimensionPixelSize(index, default)
 
-    private fun matchParent() = LayoutParams(MATCH, MATCH)
+    private fun LayoutParams.fillParent() {
+        if (width == ViewGroup.LayoutParams.MATCH_PARENT) width = LayoutParams.MATCH_CONSTRAINT
+        if (height == ViewGroup.LayoutParams.MATCH_PARENT) height = LayoutParams.MATCH_CONSTRAINT
+        startToStart = LayoutParams.PARENT_ID
+        endToEnd = LayoutParams.PARENT_ID
+        topToTop = LayoutParams.PARENT_ID
+        bottomToBottom = LayoutParams.PARENT_ID
+    }
 
     private companion object {
-        const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val KEY_SELF = "self"
         const val KEY_CHILDREN = "children"
     }

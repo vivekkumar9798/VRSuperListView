@@ -9,12 +9,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class SimpleListAdapterTest {
-    @Test fun `simple adapter uses a layout per item`() {
+class BindingListAdapterTest {
+    @Test fun `adapter uses a binding per item type`() {
         val bound = mutableListOf<Int>()
-        val adapter = SimpleListAdapter<Row>(
+        val adapter = BindingListAdapter<Row, RowBinding>(
             idOf = { it.id },
-            layoutFor = { if (it.id == 1) android.R.layout.simple_list_item_1 else android.R.layout.simple_list_item_2 },
+            inflate = ::inflateRow,
+            typeOf = { if (it.id == 1) android.R.layout.simple_list_item_1 else android.R.layout.simple_list_item_2 },
             bind = { _, row -> bound += row.id },
         )
         adapter.submitAndWait(rows(1..2))

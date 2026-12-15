@@ -156,7 +156,7 @@ class VRSuperListViewTest {
         }
         @Suppress("UNCHECKED_CAST")
         fun load(view: VRSuperListView) {
-            (view.tag as SimpleListAdapter<Row>).submitAndWait(rows(1..100))
+            (view.tag as BindingListAdapter<Row, RowBinding>).submitAndWait(rows(1..100))
             view.controller.showItems(isEmpty = false); idle()
         }
         fun first(view: VRSuperListView) =

@@ -2,9 +2,12 @@ package io.github.vivekkumar9798.superlist.view
 
 import android.app.Activity
 import android.os.Looper
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewbinding.ViewBinding
 import org.junit.Assert.assertEquals
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -13,17 +16,24 @@ internal data class Row(val id: Int, val text: String = "Row $id")
 
 internal fun rows(range: IntRange) = range.map { Row(it) }
 
-internal fun rowAdapter() = SimpleListAdapter<Row>(
+internal class RowBinding(private val view: View) : ViewBinding {
+    override fun getRoot(): View = view
+}
+
+internal fun inflateRow(inflater: LayoutInflater, parent: ViewGroup, layout: Int) =
+    RowBinding(inflater.inflate(layout, parent, false))
+
+internal fun rowAdapter() = BindingListAdapter<Row, RowBinding>(
     idOf = { it.id },
-    layoutFor = { android.R.layout.simple_list_item_1 },
-    bind = { view, row -> (view as TextView).text = row.text },
+    inflate = { inflater, parent, _ -> inflateRow(inflater, parent, android.R.layout.simple_list_item_1) },
+    bind = { binding, row -> (binding.root as TextView).text = row.text },
 )
 
 internal fun newActivity(): Activity = Robolectric.buildActivity(Activity::class.java).setup().get()
 
 internal fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-internal fun SimpleListAdapter<Row>.submitAndWait(items: List<Row>) {
+internal fun BindingListAdapter<Row, RowBinding>.submitAndWait(items: List<Row>) {
     var done = false
     submitList(items) { done = true }
     repeat(500) {
