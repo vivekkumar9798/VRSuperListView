@@ -46,10 +46,11 @@ internal class RowSpacingDecoration(
         val spans = grid.spanCount
         val lookup = grid.spanSizeLookup
         val sideways = grid.orientation == RecyclerView.HORIZONTAL
-        if (lookup.getSpanGroupIndex(position, spans) < lookup.getSpanGroupIndex(parent.lastPosition, spans)) {
-            setRowGap(outRect, parent, sideways)
-        }
         val params = view.layoutParams as GridLayoutManager.LayoutParams
+        var used = params.spanIndex + params.spanSize
+        var next = position + 1
+        while (used <= spans && next <= parent.lastPosition) used += lookup.getSpanSize(next++)
+        if (used > spans) setRowGap(outRect, parent, sideways)
         if (params.spanSize < spans) {
             setColumnGap(outRect, parent, sideways, params.spanIndex, params.spanSize, spans)
         }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +43,8 @@ import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
 import io.github.vivekkumar9798.superlist.style.DividerVisibility
 
+internal val LocalSlidingRows = compositionLocalOf { false }
+
 @Composable
 public fun <T : Any> VRSuperList(
     items: List<T>,
@@ -61,6 +64,7 @@ public fun <T : Any> VRSuperList(
     onLoadMoreTop: (() -> Unit)? = null,
     onLoadMoreBottom: (() -> Unit)? = null,
     onMove: ((from: Int, to: Int) -> Unit)? = null,
+    canDrag: (T) -> Boolean = { isStickyHeader?.invoke(it) != true },
     loading: @Composable () -> Unit = { SuperListDefaults.Loading() },
     empty: @Composable () -> Unit = { SuperListDefaults.Empty() },
     error: @Composable (cause: Throwable?, retry: () -> Unit) -> Unit = { _, retry ->
@@ -88,15 +92,6 @@ public fun <T : Any> VRSuperList(
     )
     val positioned = startAtEnd(stackFromEnd, items.lastIndex, controller, listState)
     if (stackFromEnd) KeepEndVisible(listState)
-    val reorder = rememberReorderState(
-        listState = listState,
-        onMove = onMove?.let { move ->
-            { from, to ->
-                move(from, to)
-                controller.log(SuperListEvent.ItemMoved(from, to))
-            }
-        },
-    )
 
     SuperListFrame(
         items = items,
@@ -110,20 +105,35 @@ public fun <T : Any> VRSuperList(
         slots = ListSlots(loading, empty, error, loadMore),
         canLoadMore = positioned,
     ) { rows, entrance, footer ->
+        val reorder = rememberReorderState(
+            listState = listState,
+            canDrag = { index -> canDrag(rows[index]) },
+            onMove = onMove?.let { move ->
+                { from, to ->
+                    val source = rows.sourceIndex(from)
+                    val target = rows.sourceIndex(to)
+                    move(source, target)
+                    controller.log(SuperListEvent.ItemMoved(source, target))
+                }
+            },
+        )
+        val slides = LocalSlidingRows.current
         val row: @Composable LazyItemScope.(Int) -> Unit = { index ->
             val item = rows[index]
             val line = divider.takeIf { index < rows.lastIndex }
             val content: @Composable () -> Unit = {
-                LoggedRow(controller, index, item) { Box { itemContent(index, item) } }
+                val source = rows.sourceIndex(index)
+                LoggedRow(controller, source, item) { Box { itemContent(source, item) } }
                 if (line != null) Divider(dividerVisibility, line)
             }
             val dragged = reorder?.draggedKey == key(item)
             val moving = when {
                 dragged -> Modifier
+                slides -> Modifier.animateItem()
                 reorder != null || itemAnimation != ItemAnimation.NONE -> Modifier.animateItem(fadeInSpec = null)
                 else -> Modifier
             }
-            val touch = if (reorder == null) moving else moving.reorderable(reorder, key(item))
+            val touch = if (reorder == null || !canDrag(item)) moving else moving.reorderable(reorder, key(item))
             if (itemAnimation == ItemAnimation.NONE) {
                 Column(touch) { content() }
             } else {
@@ -176,13 +186,25 @@ private fun startAtEnd(
     return positioned
 }
 
+private class EndAnchor(val height: Int, val key: Any?, val fromEnd: Int)
+
 @Composable
 private fun KeepEndVisible(listState: LazyListState) {
     LaunchedEffect(listState) {
-        var height = 0
-        snapshotFlow { listState.layoutInfo.viewportSize.height }.collect {
-            if (it in 1 until height) listState.dispatchRawDelta((height - it).toFloat())
-            height = it
+        fun anchor() = with(listState.layoutInfo) {
+            val row = visibleItemsInfo.firstOrNull { it.index == listState.firstVisibleItemIndex }
+            EndAnchor(viewportSize.height, row?.key, (row?.offset ?: 0) - viewportEndOffset)
+        }
+        var last = anchor()
+        snapshotFlow { listState.layoutInfo }.collect { info ->
+            val previous = last
+            if (previous.height > 0 && info.viewportSize.height > 0 && info.viewportSize.height != previous.height) {
+                val row = info.visibleItemsInfo.firstOrNull { it.key == previous.key }
+                if (row != null) {
+                    listState.dispatchRawDelta((row.offset - info.viewportEndOffset - previous.fromEnd).toFloat())
+                }
+            }
+            last = anchor()
         }
     }
 }

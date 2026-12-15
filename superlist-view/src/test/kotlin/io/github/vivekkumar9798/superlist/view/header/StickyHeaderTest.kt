@@ -88,4 +88,36 @@ class StickyHeaderTest {
         assertNull(pinned)
         assertTrue(list.recyclerView.isShown)
     }
+
+    private fun touch(x: Float, y: Float, action: Int, start: Long, time: Long) =
+        list.dispatchTouchEvent(MotionEvent.obtain(start, start + time, action, x, y, 0))
+
+    @Test fun `swipe on the pinned header does not delete the hidden row`() {
+        val deleted = mutableListOf<Int>()
+        list.enableSwipeToDismiss { deleted.add(it) }
+        scroll(rowHeight * 3)
+        val y = rowHeight / 2f
+        val start = SystemClock.uptimeMillis()
+        touch(list.width * 0.9f, y, MotionEvent.ACTION_DOWN, start, 0)
+        for (step in 1..20) touch(list.width * (0.9f - step * 0.04f), y, MotionEvent.ACTION_MOVE, start, step * 10L)
+        touch(list.width * 0.1f, y, MotionEvent.ACTION_UP, start, 210)
+        repeat(30) { idle() }
+        assertEquals(emptyList<Int>(), deleted)
+    }
+
+    @Test fun `scrolling far down a section asks about few rows`() {
+        adapter.submitAndWait(rows(1..3000))
+        var asked = 0
+        list.setStickyHeader {
+            asked++
+            it == 0
+        }
+        list.recyclerView.scrollToPosition(2000)
+        repeat(3) { idle() }
+        scroll(5)
+        asked = 0
+        repeat(10) { scroll(3) }
+        assertTrue("asked $asked", asked < 1000)
+        assertEquals("Row 1", pinned)
+    }
 }

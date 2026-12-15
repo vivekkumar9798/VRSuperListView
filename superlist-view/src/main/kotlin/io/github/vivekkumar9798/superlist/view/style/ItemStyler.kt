@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.util.TypedValue
@@ -11,7 +12,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.view.children
+import io.github.vivekkumar9798.superlist.view.R
 import kotlin.math.roundToInt
+
+private class StyledBackground(val style: ItemStyle, val drawable: Drawable)
 
 internal class ItemStyler(private val density: Float) {
 
@@ -24,15 +28,19 @@ internal class ItemStyler(private val density: Float) {
 
     private fun applyCard(row: View) {
         val hasShape = style.backgroundColor != null || style.cornerRadiusDp != null || style.strokeColor != null
-        if (hasShape) {
-            row.background = GradientDrawable().apply {
+        val current = row.getTag(R.id.vrsl_styled) as? StyledBackground
+        val isStyled = current != null && current.style == style && current.drawable === row.background
+        if (hasShape && !isStyled) {
+            val shape = GradientDrawable().apply {
                 color = style.backgroundColor?.let(ColorStateList::valueOf) ?: row.ownColor()
                 cornerRadius = (style.cornerRadiusDp ?: 0f) * density
                 style.strokeColor?.let { setStroke((style.strokeWidthDp * density).roundToInt(), it) }
             }
-            if (style.backgroundColor != null) row.backgroundTintList = null
+            row.background = shape
+            row.setTag(R.id.vrsl_styled, StyledBackground(style, shape))
             row.clipToOutline = true
         }
+        if (style.backgroundColor != null && row.backgroundTintList != null) row.backgroundTintList = null
         style.elevationDp?.let { row.elevation = it * density }
         val shadow = style.shadowColor
         if (shadow != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

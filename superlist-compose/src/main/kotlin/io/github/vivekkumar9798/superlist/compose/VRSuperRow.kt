@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import io.github.vivekkumar9798.superlist.compose.log.LoggedRow
 import io.github.vivekkumar9798.superlist.compose.paging.LoadMoreKey
 import io.github.vivekkumar9798.superlist.compose.paging.Viewport
 import io.github.vivekkumar9798.superlist.compose.state.AnimatedRow
@@ -91,11 +92,15 @@ public fun <T : Any> VRSuperRow(
                 key = { _, item -> key(item) },
                 contentType = { _, item -> contentType(item) },
             ) { index, item ->
+                val source = rows.sourceIndex(index)
+                val content: @Composable () -> Unit = {
+                    LoggedRow(controller, source, item) { itemContent(source, item) }
+                }
                 if (itemAnimation == ItemAnimation.NONE) {
-                    itemContent(index, item)
+                    content()
                 } else {
                     val moving = Modifier.animateItem(fadeInSpec = null)
-                    AnimatedRow(itemAnimation, entrance, key(item), index, scroll, moving) { itemContent(index, item) }
+                    AnimatedRow(itemAnimation, entrance, key(item), index, scroll, moving, content)
                 }
             }
             if (footer != null) item(LoadMoreKey.Footer, LoadMoreKey.Footer) { footer() }

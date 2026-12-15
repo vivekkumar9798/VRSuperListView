@@ -71,7 +71,8 @@ public class SuperListController(initial: SuperListState = SuperListState()) {
     }.also { if (it) log(SuperListEvent.LoadMoreStarted(edge)) }
 
     public fun loadMoreSucceeded(edge: Edge, addedCount: Int, endReached: Boolean = addedCount == 0) {
-        val finished = finishLoadMore(edge, if (endReached) LoadMoreState.EndReached else LoadMoreState.Idle)
+        val result = if (endReached) LoadMoreState.EndReached else LoadMoreState.Idle
+        val finished = finishLoadMore(edge, result, askAgain = addedCount == 0 && !endReached)
         if (finished) log(SuperListEvent.LoadMoreSucceeded(edge, addedCount, endReached))
     }
 
@@ -80,8 +81,13 @@ public class SuperListController(initial: SuperListState = SuperListState()) {
         if (finished) log(SuperListEvent.LoadMoreFailed(edge, cause))
     }
 
-    private fun finishLoadMore(edge: Edge, result: LoadMoreState): Boolean =
-        change { if (it.edge(edge) == LoadMoreState.Loading) it.withEdge(edge, result) else null }
+    private fun finishLoadMore(edge: Edge, result: LoadMoreState, askAgain: Boolean = false): Boolean = change {
+        if (it.edge(edge) == LoadMoreState.Loading) {
+            it.withEdge(edge, result).copy(generation = if (askAgain) it.generation + 1 else it.generation)
+        } else {
+            null
+        }
+    }
 
     private fun contentFor(isEmpty: Boolean) = if (isEmpty) ContentState.Empty else ContentState.Content
 

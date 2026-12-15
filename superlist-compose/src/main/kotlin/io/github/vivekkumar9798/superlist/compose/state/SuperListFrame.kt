@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -51,10 +52,10 @@ internal fun <T : Any> SuperListFrame(
     callbacks: ListCallbacks,
     slots: ListSlots,
     canLoadMore: Boolean = true,
-    list: @Composable (rows: List<T>, entrance: RowEntrance, footer: (@Composable () -> Unit)?) -> Unit,
+    list: @Composable (rows: UniqueRows<T>, entrance: RowEntrance, footer: (@Composable () -> Unit)?) -> Unit,
 ) {
     val state by controller.state.collectAsState()
-    val rows = remember(items) { items.distinctBy(key) }
+    val rows by remember(items) { derivedStateOf { UniqueRows.of(items, key) } }
     val showFooter = callbacks.onLoadMoreBottom != null && state.bottom.hasIndicator
 
     val entrance = remember(controller) { RowEntrance() }
@@ -66,6 +67,7 @@ internal fun <T : Any> SuperListFrame(
             controller = controller,
             threshold = loadMoreThreshold,
             itemCount = rows.size,
+            sourceCount = rows.sourceCount,
             footerCount = if (showFooter) 1 else 0,
             enabled = canLoadMore,
             onLoadMore = onLoadMore,

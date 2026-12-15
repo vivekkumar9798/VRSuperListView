@@ -3,6 +3,7 @@
     <item name="vrsl_retry" type="id" />
     <item name="vrsl_progress" type="id" />
     <item name="vrsl_entering" type="id" />
+    <item name="vrsl_styled" type="id" />
     <item name="vrsl_empty_icon" type="id" />
     <item name="vrsl_empty_title" type="id" />
     <item name="vrsl_empty_message" type="id" />

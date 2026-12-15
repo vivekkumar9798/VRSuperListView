@@ -22,6 +22,7 @@ internal class StickyHeaderPresenter(
         set(value) {
             hide()
             holders.clear()
+            invalidate()
             field = value
         }
 
@@ -29,6 +30,12 @@ internal class StickyHeaderPresenter(
     private var shown: RecyclerView.ViewHolder? = null
     private var shownPosition = RecyclerView.NO_POSITION
     private var stale = false
+    private var knownFirst = RecyclerView.NO_POSITION
+    private var knownHeader = RecyclerView.NO_POSITION
+    private var stoppedFling = false
+
+    var isTouched = false
+        private set
 
     val view: View? get() = shown?.itemView
 
@@ -36,19 +43,29 @@ internal class StickyHeaderPresenter(
         list.context,
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
-                val header = view ?: return false
-                val inside = e.y <= header.translationY + header.height && e.x >= header.left && e.x <= header.right
-                if (inside) onClick(shownPosition)
+                val inside = isInside(e)
+                if (inside && !stoppedFling) onClick(shownPosition)
                 return inside
             }
         },
     )
 
-    override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean =
-        isHeader != null && taps.onTouchEvent(e)
+    override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            isTouched = isInside(e)
+            stoppedFling = rv.scrollState == RecyclerView.SCROLL_STATE_SETTLING
+        }
+        return isHeader != null && taps.onTouchEvent(e)
+    }
+
+    private fun isInside(e: MotionEvent): Boolean {
+        val header = view ?: return false
+        return e.y <= header.translationY + header.height && e.x >= header.left && e.x <= header.right
+    }
 
     fun invalidate() {
         stale = true
+        knownFirst = RecyclerView.NO_POSITION
     }
 
     fun recreate() {
@@ -65,7 +82,8 @@ internal class StickyHeaderPresenter(
             .map(list::getChildAdapterPosition)
             .filter { it in 0 until count }
             .minOrNull() ?: return hide()
-        val position = (first downTo 0).firstOrNull(headers) ?: return hide()
+        val position = headerAbove(first, headers)
+        if (position == RecyclerView.NO_POSITION) return hide()
         val own = list.findViewHolderForAdapterPosition(position)?.itemView
         if (own != null && own.top >= line) return hide()
 
@@ -74,6 +92,18 @@ internal class StickyHeaderPresenter(
             .filter { list.getChildAdapterPosition(it).let { row -> row in position + 1 until count && headers(row) } }
             .minOfOrNull { it.top }
         header.translationY = minOf(line, (next ?: Int.MAX_VALUE) - header.measuredHeight).toFloat()
+    }
+
+    private fun headerAbove(first: Int, headers: (Int) -> Boolean): Int {
+        val known = knownFirst != RecyclerView.NO_POSITION
+        val stillBelowHeader = known && first < knownFirst && knownHeader <= first
+        if (!stillBelowHeader) {
+            val unknown = if (known && first >= knownFirst) first downTo knownFirst + 1 else first downTo 0
+            val found = unknown.firstOrNull(headers)
+            knownHeader = found ?: if (known && first >= knownFirst) knownHeader else RecyclerView.NO_POSITION
+        }
+        knownFirst = first
+        return knownHeader
     }
 
     private fun show(position: Int): View {

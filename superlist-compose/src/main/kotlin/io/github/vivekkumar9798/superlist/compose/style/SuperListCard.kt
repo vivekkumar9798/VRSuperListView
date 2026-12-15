@@ -52,12 +52,15 @@ public fun SuperListCard(
         border = style.border,
     ) {
         val text = TextStyle(fontFamily = style.fontFamily, fontSize = style.fontSize)
-        val typography = MaterialTheme.typography
-        val themed = remember(typography, style.fontFamily) {
-            style.fontFamily?.let(typography::withFont) ?: typography
-        }
         val current = LocalTextStyle.current
-        MaterialTheme(typography = themed) { ProvideTextStyle(current.merge(text), content) }
+        val styled: @Composable () -> Unit = { ProvideTextStyle(current.merge(text), content) }
+        if (style.fontFamily == null) {
+            styled()
+        } else {
+            val typography = MaterialTheme.typography
+            val themed = remember(typography, style.fontFamily) { typography.withFont(style.fontFamily) }
+            MaterialTheme(typography = themed, content = styled)
+        }
     }
 }
 

@@ -130,7 +130,10 @@ public class VRSuperListView @JvmOverloads constructor(
 
         override fun onItemRangeChanged(positionStart: Int, itemCount: Int) = refreshStickyHeader()
 
-        override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) = refreshStickyHeader()
+        override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) {
+            dragCallback?.onDataChanged()
+            refreshStickyHeader()
+        }
 
         override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
             entrance.onInserted(positionStart, itemCount)
@@ -145,6 +148,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
     public var controller: SuperListController = SuperListController()
         set(value) {
+            if (logger != null && field !== value && field.logger === logger) field.logger = null
             field = value
             logger?.let { value.logger = it }
             triggers = newTriggers(loadMoreThreshold)
@@ -154,8 +158,8 @@ public class VRSuperListView @JvmOverloads constructor(
 
     public var logger: SuperListLogger? = null
         set(value) {
+            if (value != null || (field != null && controller.logger === field)) controller.logger = value
             field = value
-            controller.logger = value
         }
 
     public var spanCount: Int = 1
@@ -292,6 +296,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
     public fun setAdapter(adapter: RecyclerView.Adapter<*>?) {
         dataAdapter?.unregisterAdapterDataObserver(dataObserver)
+        (dataAdapter as? ExpandableAdapter<*, *, *, *>)?.onEvent = {}
         dataAdapter = adapter
         stickyHeader.adapter = adapter
         (adapter as? ExpandableAdapter<*, *, *, *>)?.onEvent = { controller.log(it) }
@@ -433,7 +438,7 @@ public class VRSuperListView @JvmOverloads constructor(
         onDismiss: (position: Int) -> Boolean,
     ) {
         disableSwipeToDismiss()
-        val callback = SwipeToDismissCallback(::dataCount, ::isHorizontal, canDismiss) { position ->
+        val callback = SwipeToDismissCallback(::dataCount, ::isHorizontal, { !stickyHeader.isTouched }, canDismiss) { position ->
             val item = itemAt(position)
             onDismiss(position).also { controller.log(SuperListEvent.ItemDismissed(position, item, accepted = it)) }
         }
@@ -452,7 +457,7 @@ public class VRSuperListView @JvmOverloads constructor(
         onMove: (from: Int, to: Int) -> Boolean,
     ) {
         disableDragToReorder()
-        val callback = DragToReorderCallback(::dataCount, ::dragDirections, canDrag) { from, to ->
+        val callback = DragToReorderCallback(::dataCount, ::dragDirections, { !stickyHeader.isTouched }, canDrag) { from, to ->
             onMove(from, to).also { if (it) controller.log(SuperListEvent.ItemMoved(from, to)) }
         }
         dragCallback = callback
@@ -654,6 +659,7 @@ public class VRSuperListView @JvmOverloads constructor(
     }
 
     private fun onDataChanged() {
+        dragCallback?.onDataChanged()
         controller.itemsChanged(isEmpty = dataCount() == 0)
         refreshStickyHeader()
         if (rowSpacing.hasRowGap) recyclerView.invalidateItemDecorations()
@@ -779,6 +785,8 @@ public class VRSuperListView @JvmOverloads constructor(
             spanSizeLookup = object : SpanSizeLookup() {
                 override fun getSpanSize(position: Int) = if (fillsWidth(position)) spanCount else 1
             }
+            spanSizeLookup.isSpanIndexCacheEnabled = true
+            spanSizeLookup.isSpanGroupIndexCacheEnabled = true
         }
 
         override fun onLayoutCompleted(state: RecyclerView.State?) {

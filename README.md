@@ -224,6 +224,8 @@ Paging, states, styling and animations work the same in all of them.
 
 - Give a horizontal list a fixed height. Its gaps come from `vrsl_horizontalSpacing`, and it has no divider.
 - Give sticky headers a background, because rows pass behind them. They work in vertical lists.
+- To keep some rows in place, pass `canDrag`. In Compose, sticky headers stay in place by default.
+- If a key repeats, Compose shows the row once. The index you get in `itemContent` and `onMove` is still the index in your own list.
 - Dragging starts with a long press. Move the item in your own list inside the callback, then submit the new list:
 
 ```kotlin

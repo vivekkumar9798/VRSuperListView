@@ -181,4 +181,13 @@ class LoadMoreViewTest {
         list.recyclerView.jumpTo(30)
         assertFalse(list.findViewById<View>(R.id.vrsl_progress).isShown)
     }
+
+    @Test fun `an empty page with more to come loads the next one`() {
+        val list = list()
+        list.setOnLoadMoreListener(BOTTOM) { calls++ }
+        list.showRows(1..3)
+        list.controller.loadMoreSucceeded(BOTTOM, addedCount = 0, endReached = false)
+        repeat(3) { idle() }
+        assertEquals(2, calls)
+    }
 }

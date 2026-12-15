@@ -10,12 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
+import kotlinx.coroutines.flow.first
 
 internal class RowEntrance {
     private val seen = HashSet<Any>()
@@ -54,8 +56,9 @@ internal fun Modifier.rowEntrance(
     val progress = remember(key) { Animatable(if (entrance.isNew(key)) 0f else 1f) }
     var placed by remember(key) { mutableStateOf(false) }
 
-    LaunchedEffect(key, placed) {
-        if (!placed || progress.value == 1f) return@LaunchedEffect
+    LaunchedEffect(key) {
+        if (progress.value == 1f) return@LaunchedEffect
+        snapshotFlow { placed }.first { it }
         val delay = withFrameNanos { frame -> entrance.start(key, frame, isScrolling()) }
         val easing = if (animation.overshoots) Overshoot else LinearOutSlowInEasing
         progress.animateTo(1f, tween(ItemAnimation.DURATION_MILLIS, delay, easing))
