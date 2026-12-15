@@ -54,8 +54,8 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.vivekkumar9798.VRSuperListView:VRSuperListView:1.0.0")
-    implementation("com.github.vivekkumar9798.VRSuperListView:VRSuperListView-compose:1.0.0")
+    implementation("com.github.vivekkumar9798.VRSuperListView:VRSuperListView:1.0.1")
+    implementation("com.github.vivekkumar9798.VRSuperListView:VRSuperListView-compose:1.0.1")
 }
 ```
 
