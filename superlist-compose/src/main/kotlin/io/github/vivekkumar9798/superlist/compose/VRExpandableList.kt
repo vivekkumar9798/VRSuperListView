@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
@@ -45,12 +46,13 @@ public fun <G : Any, C : Any> VRExpandableList(
     childContent: @Composable (group: G, child: C) -> Unit,
 ) {
     val open by expansion.expandedIds.collectAsState()
+    val currentChildrenOf by rememberUpdatedState(childrenOf)
     val rows by remember(groups, open) {
         derivedStateOf {
             groups.flatMap { group ->
                 val id = groupKey(group)
                 val expanded = id in open
-                val children = if (expanded) childrenOf(group) else emptyList()
+                val children = if (expanded) currentChildrenOf(group) else emptyList()
                 listOf(ExpandableRow<G, C>("group/$id", group, expanded, null)) +
                     children.map { ExpandableRow("child/${"$id".length}/$id/${childKey(it)}", group, expanded, it) }
             }

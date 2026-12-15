@@ -115,6 +115,17 @@ class ExpandableAdapterTest {
         assertEquals(row(1).top, row(2).top)
     }
 
+    @Test fun `a screen that is gone is no longer updated`() {
+        show(*two)
+        activity.setContentView(View(activity))
+        expansion.expand(1)
+        settle()
+        assertEquals(2, adapter.itemCount)
+        activity.setContentView(list)
+        settle()
+        assertEquals(listOf("1:true", "a", "b", "2:false"), texts())
+    }
+
     @Test fun `no groups is empty`() {
         show(*two)
         adapter.submitGroups(emptyList())

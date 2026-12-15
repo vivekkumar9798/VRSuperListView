@@ -1,6 +1,7 @@
 package io.github.vivekkumar9798.superlist.view.expansion
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.AsyncListDiffer
 import androidx.recyclerview.widget.RecyclerView
@@ -29,6 +30,11 @@ public class ExpandableAdapter<G : Any, C : Any, GB : ViewBinding, CB : ViewBind
     private val rows = AsyncListDiffer(this, ExpandableRowDiff<G, C>(groupId, childId))
     private var groups: List<G> = emptyList()
     private var collecting: Job? = null
+    private val windowListener = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) = startCollecting()
+
+        override fun onViewDetachedFromWindow(v: View) = stopCollecting()
+    }
     internal var onEvent: (SuperListEvent) -> Unit = {}
 
     public fun submitGroups(groups: List<G>) {
@@ -72,13 +78,23 @@ public class ExpandableAdapter<G : Any, C : Any, GB : ViewBinding, CB : ViewBind
     }
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        recyclerView.addOnAttachStateChangeListener(windowListener)
+        if (recyclerView.isAttachedToWindow) startCollecting()
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        recyclerView.removeOnAttachStateChangeListener(windowListener)
+        stopCollecting()
+    }
+
+    private fun startCollecting() {
         collecting?.cancel()
         collecting = CoroutineScope(Dispatchers.Main.immediate).launch {
             expansion.expandedIds.collect { refresh() }
         }
     }
 
-    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+    private fun stopCollecting() {
         collecting?.cancel()
         collecting = null
     }
