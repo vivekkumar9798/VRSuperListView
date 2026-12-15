@@ -1,404 +1,142 @@
-# VRSuperListView
+<p align="center">
+  <img src="docs/images/banner.png" alt="VRSuperListView: every list your Android app needs, for XML and Jetpack Compose" width="100%" />
+</p>
 
-A list library for Android with one state model and two native UIs: `VRSuperListView` for XML screens and the `VRSuperList` family for Jetpack Compose. It is a from-scratch replacement for SuperListView.
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
+  <img src="https://img.shields.io/badge/Kotlin-2.1%2B-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.1+" />
+  <img src="https://img.shields.io/badge/UI-XML_and_Compose-4F46E5?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="UI XML and Compose" />
+  <img src="https://img.shields.io/badge/License-Apache_2.0-BE185D?style=for-the-badge" alt="License Apache 2.0" />
+</p>
 
-| List, swipe, refresh | Grid, load more | Expandable |
-| --- | --- | --- |
-| <img src="docs/gifs/list.gif" alt="Scrolling a list, deleting a row by swipe, pull to refresh" width="220" /> | <img src="docs/gifs/grid.gif" alt="Scrolling a two column grid" width="220" /> | <img src="docs/gifs/expandable.gif" alt="Opening and closing groups" width="220" /> |
+<p align="center">
+  <b>Paging, refresh, swipe, drag, sticky headers and chat, ready in one list.</b><br />
+  You bring the rows. VRSuperListView does the rest.
+</p>
 
-| Chat | Carousel, staggered, sticky headers | Drag to reorder |
-| --- | --- | --- |
-| <img src="docs/gifs/chat.gif" alt="Scrolling a chat and sending a message" width="220" /> | <img src="docs/gifs/types.gif" alt="Carousel, staggered grid and sticky headers" width="220" /> | <img src="docs/gifs/reorder.gif" alt="Holding and dragging rows" width="220" /> |
+<p align="center">
+  <a href="#-install">Install</a> &nbsp;•&nbsp;
+  <a href="#-your-first-list">Your first list</a> &nbsp;•&nbsp;
+  <a href="#-what-you-get">What you get</a> &nbsp;•&nbsp;
+  <a href="docs/GUIDE.md">Full guide</a>
+</p>
 
-## What it does
+## 👀 See it move
 
-- List, grid, staggered grid, horizontal list and expandable list
-- Sticky headers and drag to reorder
-- Card look from code or XML: background, corners, shadow, border, font, text color
-- Divider you can show, hide or remove
-- Empty state with icon, title, message and button
-- Loading, content, empty and error states, with retry
-- Pull to refresh
-- Load more at the bottom and at the top, for feeds and chat
-- Pages load well before the user reaches the end, so fast scrolling rarely meets a loader
-- Swipe to dismiss
-- Only changed rows are updated
-- Entry animations: fade, slide up, slide from the side, pop and flip
+<table>
+  <tr>
+    <td align="center"><img src="docs/gifs/list.gif" alt="Scrolling a list, deleting a row by swipe, pull to refresh" width="230" /><br /><b>List</b><br />Swipe and refresh</td>
+    <td align="center"><img src="docs/gifs/grid.gif" alt="Scrolling a two column grid" width="230" /><br /><b>Grid</b><br />Loads as you scroll</td>
+    <td align="center"><img src="docs/gifs/chat.gif" alt="Scrolling a chat and sending a message" width="230" /><br /><b>Chat</b><br />Starts at the newest</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/gifs/expandable.gif" alt="Opening and closing groups" width="230" /><br /><b>Expandable</b><br />Tap to open a group</td>
+    <td align="center"><img src="docs/gifs/types.gif" alt="Carousel, staggered grid and sticky headers" width="230" /><br /><b>Many layouts</b><br />Carousel, staggered, sticky</td>
+    <td align="center"><img src="docs/gifs/reorder.gif" alt="Holding and dragging rows" width="230" /><br /><b>Reorder</b><br />Hold and drag</td>
+  </tr>
+</table>
 
-Works from Android 7 (API 24). The published artifacts can be used by apps on Kotlin 2.1 and compileSdk 36.
+## 📦 Install
 
-## Install
+**1.** Add JitPack in `settings.gradle.kts`:
 
 ```kotlin
-repositories { maven("https://jitpack.io") }
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+}
+```
 
+**2.** Add the library in `app/build.gradle.kts`. Take the one you need, or both:
+
+```kotlin
 dependencies {
     implementation("com.github.vivekkumar9798.VRSuperListView:VRSuperListView:1.0.0")
     implementation("com.github.vivekkumar9798.VRSuperListView:VRSuperListView-compose:1.0.0")
 }
 ```
 
-Use the first for XML, the second for Compose, or both. Each brings in `VRSuperListView-core`.
+The first is for XML, the second for Compose. Sync, and you are ready.
 
-## How it works
+## 🚀 Your first list
 
-The app owns the items. A `SuperListController` owns everything else: what the screen shows, whether it is refreshing, and what each edge is doing. Keep the controller in a ViewModel and tell it how each load went.
+### Jetpack Compose
 
 ```kotlin
-class FeedViewModel(private val api: FeedApi) : ViewModel() {
-    val controller = SuperListController()
-    val posts = MutableStateFlow<List<Post>>(emptyList())
-    private var page = 1
-    private var loading: Job? = null
+val controller = rememberSuperListController()
+LaunchedEffect(names) { controller.showItems(isEmpty = names.isEmpty()) }
 
-    init { loadFirstPage() }
-
-    fun loadFirstPage() {
-        loading?.cancel()
-        loading = viewModelScope.launch {
-            try {
-                val first = api.posts(page = 1)
-                page = 1
-                posts.value = first
-                controller.showItems(isEmpty = first.isEmpty())
-            } catch (e: IOException) {
-                controller.showError(e)
-            }
-        }
-    }
-
-    fun loadNextPage() {
-        loading?.cancel()
-        loading = viewModelScope.launch {
-            try {
-                val next = api.posts(page = page + 1)
-                page++
-                posts.update { it + next }
-                controller.loadMoreSucceeded(Edge.BOTTOM, addedCount = next.size)
-            } catch (e: IOException) {
-                controller.loadMoreFailed(Edge.BOTTOM, e)
-            }
-        }
-    }
+VRSuperList(items = names, key = { it }, controller = controller) { _, name ->
+    Text(name, Modifier.padding(16.dp))
 }
 ```
 
-| Call | When |
-|---|---|
-| `showLoading()` | Show the full-size loader again |
-| `showItems(isEmpty)` | A first load or refresh worked |
-| `showError(cause)` | A first load or refresh failed. Rows already on screen stay |
-| `loadMoreSucceeded(edge, addedCount)` | A page arrived. Adding 0 items means the end was reached |
-| `loadMoreSucceeded(edge, addedCount, endReached)` | As above, when the server tells you if there is more |
-| `loadMoreFailed(edge, cause)` | A page failed. The list offers a retry |
-
-## XML
+### XML
 
 ```xml
 <io.github.vivekkumar9798.superlist.view.VRSuperListView
     android:id="@+id/list"
-    android:layout_width="0dp"
-    android:layout_height="0dp"
-    app:layout_constraintBottom_toBottomOf="parent"
-    app:layout_constraintEnd_toEndOf="parent"
-    app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent" />
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />
 ```
 
 ```kotlin
-private val adapter = BindingListAdapter<Post, ItemPostBinding>(
-    idOf = { it.id },
-    inflate = { inflater, parent, _ -> ItemPostBinding.inflate(inflater, parent, false) },
-    bind = { row, post -> row.title.text = post.title },
+val adapter = BindingListAdapter<String, ItemNameBinding>(
+    idOf = { it },
+    inflate = { inflater, parent, _ -> ItemNameBinding.inflate(inflater, parent, false) },
+    bind = { row, name -> row.title.text = name },
 )
-
-with(binding.list) {
-    controller = viewModel.controller
-    setAdapter(adapter)
-    setOnRefreshListener { viewModel.loadFirstPage() }
-    setOnRetryListener { viewModel.loadFirstPage() }
-    setOnLoadMoreListener(Edge.BOTTOM) { viewModel.loadNextPage() }
-    setOnItemClickListener { position -> open(adapter.currentList[position]) }
-    enableSwipeToDismiss { position ->
-        viewModel.delete(adapter.currentList[position])
-        true
-    }
-}
-
-lifecycleScope.launch {
-    repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.posts.collect(adapter::submitList) }
-}
+binding.list.setAdapter(adapter)
+adapter.submitList(names)
+binding.list.controller.showItems(isEmpty = names.isEmpty())
 ```
 
-Any `RecyclerView.Adapter` works. Give the view an `android:id` so it can restore its scroll position.
+### Want more? Add one line
 
-For several row types, set `typeOf` and use `ViewBinding` as the binding type:
-
-```kotlin
-BindingListAdapter<Message, ViewBinding>(
-    idOf = { it.id },
-    typeOf = { if (it.isMine) 1 else 0 },
-    inflate = { inflater, parent, type ->
-        if (type == 1) ItemChatRightBinding.inflate(inflater, parent, false)
-        else ItemChatLeftBinding.inflate(inflater, parent, false)
-    },
-    bind = { row, message ->
-        when (row) {
-            is ItemChatRightBinding -> row.message.text = message.text
-            is ItemChatLeftBinding -> row.message.text = message.text
-        }
-    },
-)
-```
-
-### Attributes
-
-| Attribute | Meaning | Default |
+| I want | XML | Compose |
 |---|---|---|
-| `vrsl_spanCount` | Columns. 1 is a list | 1 |
-| `vrsl_orientation` | `vertical`, `horizontal` | vertical |
-| `vrsl_staggered` | Rows of uneven height, with `vrsl_spanCount` columns | false |
-| `vrsl_snap` | Stop with an item in the center | false |
-| `vrsl_stackFromEnd` | Start at the last row. Lists only | false |
-| `vrsl_loadMoreThreshold` | Load more when this many rows or fewer are unseen. About two pages feels seamless | 30 |
-| `vrsl_itemAnimation` | `none`, `fade`, `slideUp`, `slideSide`, `pop`, `flip` | none |
-| `vrsl_loadingLayout`, `vrsl_emptyLayout` | Replace the loading and empty layouts | built in |
-| `vrsl_errorLayout` | Replace the error layout. Give the retry button `@id/vrsl_retry` | built in |
-| `vrsl_loadMoreLayout` | Replace the page loader. Use `@id/vrsl_progress` and `@id/vrsl_retry` | built in |
-| `vrsl_divider`, `vrsl_dividerHeight` | Line between rows. Lists only | none |
-| `vrsl_dividerVisibility` | `visible`, `invisible` (keeps its space), `gone` | visible |
-| `vrsl_itemBackgroundColor`, `vrsl_itemCornerRadius` | Background of each row | from the row layout |
-| `vrsl_itemElevation`, `vrsl_itemShadowColor` | Shadow of each row. The color needs Android 9 | from the row layout |
-| `vrsl_itemStrokeColor`, `vrsl_itemStrokeWidth` | Border of each row | none |
-| `vrsl_itemTextColor`, `vrsl_itemFont` | Text of each row | from the row layout |
-| `vrsl_emptyIcon`, `vrsl_emptyTitle`, `vrsl_emptyMessage` | Content of the built-in empty view | a short text |
-| `vrsl_showScrollBar` | Show the bar at the side while scrolling | true |
-| `vrsl_horizontalSpacing`, `vrsl_verticalSpacing` | Gaps between items | 0 |
-| `vrsl_listPadding`, and `Top`, `Bottom`, `Start`, `End` | Padding of the list | 0 |
-| `vrsl_clipToPadding` | Clip rows at the padding | true, or false when rows have a shadow |
-| `vrsl_scrollbarStyle` | `insideOverlay`, `insideInset`, `outsideOverlay`, `outsideInset` | `insideOverlay` |
-
-`recyclerView` and `swipeRefreshLayout` are available for anything else.
-
-## Compose
-
-```kotlin
-val posts by viewModel.posts.collectAsStateWithLifecycle()
-
-VRSuperList(
-    items = posts,
-    key = { it.id },
-    controller = viewModel.controller,
-    onRefresh = viewModel::loadFirstPage,
-    onRetry = viewModel::loadFirstPage,
-    onLoadMoreBottom = viewModel::loadNextPage,
-    divider = { HorizontalDivider() },
-) { _, post ->
-    SwipeToDismissItem(
-        onDismiss = {
-            viewModel.delete(post)
-            true
-        },
-    ) { PostRow(post) }
-}
-```
-
-`VRSuperGrid` is the same with `columns = GridCells.Fixed(2)`. Replace the `loading`, `empty`, `error` and `loadMore` slots to change how the states look.
-
-Keys must be types that fit in a `Bundle`, such as `Int`, `Long` or `String`. If two items share a key, the first one is shown.
-
-## Types of list
-
-| Type | XML | Compose |
-|---|---|---|
-| List | default | `VRSuperList` |
-| Grid | `spanCount = 2` | `VRSuperGrid` |
-| Staggered grid | `isStaggered = true`, `spanCount = 2` | `VRSuperStaggeredGrid` |
-| Horizontal, carousel | `isHorizontal = true`, `isSnapEnabled = true` | `VRSuperRow(snap = true)` |
-| Expandable | `ExpandableAdapter` | `VRExpandableList` |
-| Chat | `vrsl_stackFromEnd`, `Edge.TOP` | `stackFromEnd`, `onLoadMoreTop` |
-| Sticky headers | `setStickyHeader { position -> isHeader }` | `isStickyHeader = { item -> isHeader }` |
+| Pull to refresh | `setOnRefreshListener { }` | `onRefresh = { }` |
+| Next page while scrolling | `setOnLoadMoreListener(Edge.BOTTOM) { }` | `onLoadMoreBottom = { }` |
+| Swipe to delete | `enableSwipeToDismiss { true }` | `SwipeToDismissItem(onDismiss = { true }) { }` |
 | Drag to reorder | `enableDragToReorder { from, to -> true }` | `onMove = { from, to -> }` |
+| Sticky headers | `setStickyHeader { position -> false }` | `isStickyHeader = { item -> false }` |
+| Row animation | `itemAnimation = ItemAnimation.SLIDE_UP` | `itemAnimation = ItemAnimation.SLIDE_UP` |
+| Two columns | `spanCount = 2` | `VRSuperGrid(columns = GridCells.Fixed(2))` |
+| Logs | `enableLogs()` | `controller.enableLogs()` |
 
-Paging, states, styling and animations work the same in all of them.
+Loading real pages from a server? The guide has a [complete ViewModel](docs/GUIDE.md#how-it-works) you can copy.
 
-- Give a horizontal list a fixed height. Its gaps come from `vrsl_horizontalSpacing`, and it has no divider.
-- Give sticky headers a background, because rows pass behind them. They work in vertical lists.
-- To keep some rows in place, pass `canDrag`. In Compose, sticky headers stay in place by default.
-- If a key repeats, Compose shows the row once. The index you get in `itemContent` and `onMove` is still the index in your own list.
-- Dragging starts with a long press. Move the item in your own list inside the callback, then submit the new list:
+## ✨ What you get
 
-```kotlin
-fun move(from: Int, to: Int) = items.update { it.toMutableList().apply { add(to, removeAt(from)) } }
-```
-
-## Look of the rows
-
-XML, on `VRSuperListView`. Sizes are in dp, text in sp.
-
-| Method | Effect |
+| | |
 |---|---|
-| `setItemBackgroundColor(color)` | Background. `setBackgroundColor` on the view itself sets the color behind the rows |
-| `setItemCornerRadius(dp)`, `setItemStroke(color, dp)` | Corners and border |
-| `setItemElevation(dp)`, `setItemShadowColor(color)` | Shadow. Leave room for it with `vrsl_listPadding` and spacing |
-| `setItemTextColor(color, ids)`, `setItemFont(font, ids)`, `setItemTextSize(sp, ids)` | Text. Pass view ids to change only those views, or none to change every text |
-| `setItemSpacing(horizontal, vertical)` | Gaps |
-| `itemAnimation` | Entry animation |
-| `itemStyle` | All of the look as one value, to share between lists |
-| `clearItemStyle()` | Back to the look in the row layout |
-| `setDivider(color, dp)` | Line between rows |
-| `showDivider()`, `hideDivider()`, `goneDivider()` | Draw it, keep only its space, or remove both |
-| `showScrollBar()`, `hideScrollBar()` | The bar at the side, or at the bottom of a horizontal list |
-| `setListClipToPadding(clip)` | Clip rows at the padding. Your choice is kept when the shadow changes |
+| 📜 **Every common list** | List, grid, staggered grid, carousel, expandable, chat, sticky headers |
+| ♾️ **Paging that stays out of sight** | The next page loads before the user reaches the end, at the bottom or the top |
+| 🎭 **All the states** | Loading, empty, error with retry, and refresh, each one replaceable |
+| 👆 **Gestures** | Swipe to dismiss and drag to reorder, also usable with TalkBack |
+| 🎨 **Your look** | Background, corners, shadow, border, font, colors and dividers from one place |
+| 🎬 **Animations** | Fade, slide up, slide from the side, pop and flip |
+| 🪵 **Logs** | One call prints clicks, deletes, moves and page loads (in Compose, report clicks from your own row) |
 
-```kotlin
-list.setItemBackgroundColor(Color.WHITE)
-list.setItemCornerRadius(16f)
-list.setItemElevation(4f)
-list.setItemTextColor(Color.BLACK, R.id.title)
-list.goneDivider()
-```
+## ⚡ Smooth on a 120 Hz phone
 
-Compose: wrap the row in a card, and pass `dividerVisibility` to the list.
+Share of frames shown at the full 120 Hz during fast scrolling. Release build, on a Realme RMX3943 with Android 16:
 
-```kotlin
-SuperListCard(
-    style = SuperListCardStyle(
-        containerColor = Color.White,
-        elevation = 4.dp,
-        fontFamily = FontFamily.Serif,
-    ),
-) { PostRow(post) }
-```
+| Compose list | XML list | Android Settings, for comparison |
+|:---:|:---:|:---:|
+| **99%** | **97%** | 100% |
 
-A color or font set directly on a `Text` wins over the card.
+## 📚 Learn more
 
-## Empty view
-
-| Method | Effect |
-|---|---|
-| `setEmptyTitle`, `setEmptyMessage`, `setEmptyIcon` | Content |
-| `setEmptyButton(text) { }` | Button. Pass `null` for both to remove it |
-| `setEmptyTextColor`, `setEmptyFont` | Look |
-| `setEmptyView(view)` | Use your own view. `null` brings the built-in one back |
-| `hideEmptyView()`, `showEmptyView()` | Turn it off or on. It only ever appears when there are no rows |
-
-A custom `vrsl_emptyLayout` works with the same methods if it uses the ids `vrsl_empty_icon`, `vrsl_empty_title`, `vrsl_empty_message` and `vrsl_empty_button`.
-
-In Compose, pass `empty = { SuperListDefaults.Empty(text, message = ..., icon = ..., buttonText = ..., onButtonClick = ...) }` or any composable.
-
-## Expandable list
-
-Keep an `ExpansionState` in the ViewModel. It knows which groups are open, so they stay open after rotation and refresh. `ExpansionState(singleExpand = true)` allows one open group at a time.
-
-```kotlin
-val adapter = ExpandableAdapter<Section, Service, ItemGroupBinding, ItemChildBinding>(
-    expansion = viewModel.expansion,
-    groupId = { it.id },
-    childrenOf = { it.services },
-    childId = { it.id },
-    inflateGroup = { inflater, parent -> ItemGroupBinding.inflate(inflater, parent, false) },
-    inflateChild = { inflater, parent -> ItemChildBinding.inflate(inflater, parent, false) },
-    bindGroup = { row, section, expanded -> row.arrow.animate().rotation(if (expanded) 180f else 0f) },
-    bindChild = { row, section, service -> row.title.text = service.name },
-    onChildClick = { section, service -> open(service) },
-)
-list.setAdapter(adapter)
-adapter.submitGroups(sections)
-```
-
-```kotlin
-VRExpandableList(
-    groups = sections,
-    groupKey = { it.id },
-    childrenOf = { it.services },
-    childKey = { it.id },
-    expansion = viewModel.expansion,
-    groupContent = { section, expanded, toggle -> GroupRow(section, expanded, Modifier.clickable(onClick = toggle)) },
-    childContent = { section, service -> ServiceRow(service) },
-)
-```
-
-Tapping a group toggles it. From code use `toggle`, `expand`, `collapse`, `expandAll` and `collapseAll`. With `ExpandableAdapter`, use `onChildClick` instead of `setOnItemClickListener`. Child ids only need to be unique inside their group.
-
-## Animations
-
-Rows can animate in the first time they are seen. Rows that appear together start one after another, and a row never animates twice, so scrolling back stays calm.
-
-- XML: `app:vrsl_itemAnimation="slideUp"`, or `list.itemAnimation = ItemAnimation.SLIDE_UP`
-- Compose: `itemAnimation = ItemAnimation.SLIDE_UP`
-
-In Compose, setting an animation also animates rows that move or leave, so do not add `Modifier.animateItem()` yourself. The system setting that turns animations off is respected.
-
-## Accessibility
-
-Swipe and drag also work without a gesture. TalkBack and other services offer them as row actions: **Remove**, **Move up** and **Move down** (**Move back** and **Move forward** in grids and horizontal lists). They call the same callbacks as the gesture.
-
-- To change the words, define the same string names in your app: `vrsl_remove`, `vrsl_move_up`, `vrsl_move_down`, `vrsl_move_back`, `vrsl_move_forward` for XML, and `vrslc_remove`, `vrslc_move_up`, `vrslc_move_down` for Compose.
-- In Compose, a row with actions is read as one item. In UI tests, find a `testTag` inside such a row with `useUnmergedTree = true`.
-- In Compose, if the whole row is clickable, put the actions on the clickable part:
-
-```kotlin
-PostRow(post, Modifier.clickable { open(post) }.superListRowActions())
-```
-
-## Logs
-
-One call prints everything the list does to Logcat:
-
-- XML: `list.enableLogs()`
-- Compose: `controller.enableLogs()`
-
-```
-D/VRSuperList: Showing Content
-D/VRSuperList: Clicked row 3: Post(id=4, title=Tap repair)
-D/VRSuperList: Deleted row 2: Post(id=3, title=Room repaint)
-D/VRSuperList: Moved row 1 to 2
-D/VRSuperList: Opened group 7
-D/VRSuperList: Refresh started
-D/VRSuperList: Page loaded at BOTTOM: 20 rows
-D/VRSuperList: Page failed at BOTTOM: java.io.IOException: offline
-```
-
-Pass your own tag with `enableLogs("MyScreen")`. To send events somewhere else, set a logger:
-
-```kotlin
-controller.logger = SuperListLogger { event -> analytics.track(event.toString()) }
-```
-
-Events are types such as `SuperListEvent.ItemClicked(position, item)`, so you can pick the ones you want. In Compose the click belongs to your own row, so report it yourself: `controller.log(SuperListEvent.ItemClicked(index, item))`.
-
-Logs are off by default. They print the row's data, so turn them on in debug builds only: `if (BuildConfig.DEBUG) list.enableLogs()`.
-
-## Chat
-
-Chat starts at the newest message and loads older ones at the top. The message being read stays in place.
-
-- XML: set `app:vrsl_stackFromEnd="true"` and `setOnLoadMoreListener(Edge.TOP) { ... }`
-- Compose: pass `stackFromEnd = true` and `onLoadMoreTop = { ... }`
-
-Put older messages at the start of the list, then call `loadMoreSucceeded(Edge.TOP, addedCount)`.
-
-## Rules worth knowing
-
-- Load more never runs twice at once, and never during a first load or refresh.
-- After a failure it waits for the user to tap retry.
-- If the first page does not fill the screen, the next one loads by itself.
-- When a refresh starts, cancel your running page load. Its result is ignored by the controller.
-- Return `false` from a dismiss callback to slide the row back.
-- Check scrolling in a release build. Debug builds, Compose ones above all, are much slower.
-
-## Modules
-
-| Module | Artifact | Contents |
-|---|---|---|
-| `superlist` | `VRSuperListView-core` | State and load-more rules |
-| `superlist-view` | `VRSuperListView` | XML view and adapter |
-| `superlist-compose` | `VRSuperListView-compose` | Composables |
-| `app` | | Sample app |
-
-Moving from SuperListView? See the [migration guide](docs/MIGRATION_FROM_SUPERLISTVIEW.md).
+- [Full guide](docs/GUIDE.md): every feature, attribute and method
+- [Moving from SuperListView](docs/MIGRATION_FROM_SUPERLISTVIEW.md): old call, new call
+- [Sample app](app): all the screens above, in XML and Compose. Clone, open in Android Studio and press Run
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+[Apache License 2.0](LICENSE). Free to use in personal and commercial apps.
+
+<p align="center"><b>Did it save you some time? Give it a ⭐</b></p>

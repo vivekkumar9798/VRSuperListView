@@ -2,7 +2,6 @@
 
 This is not a drop-in swap. `BaseAdapter` classes have to be converted, and loading is reported to a controller instead of to the view.
 
-
 ## Methods
 
 | SuperListView | VRSuperListView |
