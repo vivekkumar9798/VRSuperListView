@@ -11,7 +11,6 @@ java {
     targetCompatibility = JavaVersion.VERSION_11
 }
 
-// Kept at 2.1 so apps on Kotlin 2.1 can read the published metadata.
 kotlin {
     explicitApi()
     coreLibrariesVersion = libs.versions.libKotlin.get()

@@ -1,0 +1,52 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+android {
+    namespace = "io.github.vivekkumar9798.superlist.view"
+    resourcePrefix = "vrsl_"
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+    defaultConfig {
+        minSdk = 24
+        aarMetadata {
+            minCompileSdk = 34
+        }
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+kotlin {
+    explicitApi()
+    coreLibrariesVersion = libs.versions.libKotlin.get()
+    compilerOptions {
+        languageVersion.set(KotlinVersion.KOTLIN_2_1)
+        apiVersion.set(KotlinVersion.KOTLIN_2_1)
+        freeCompilerArgs.add("-Xsuppress-version-warnings")
+    }
+}
+
+dependencies {
+    api(project(":superlist"))
+    api(libs.lib.recyclerview)
+    api(libs.lib.swiperefreshlayout)
+    implementation(libs.lib.core.ktx)
+    implementation(libs.lib.coroutines.android)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+}

@@ -1,0 +1,264 @@
+package io.github.vivekkumar9798.superlist.view
+
+import android.content.Context
+import android.content.res.TypedArray
+import android.os.Bundle
+import android.os.Parcelable
+import android.util.AttributeSet
+import android.util.SparseArray
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.core.content.withStyledAttributes
+import androidx.core.os.BundleCompat
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import io.github.vivekkumar9798.superlist.ContentState
+import io.github.vivekkumar9798.superlist.SuperListController
+import io.github.vivekkumar9798.superlist.SuperListState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+public class VRSuperListView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : FrameLayout(context, attrs, defStyleAttr) {
+
+    private val contentFrame = FrameLayout(context)
+
+    public val recyclerView: RecyclerView =
+        LayoutInflater.from(context).inflate(R.layout.vrsl_list, contentFrame, false) as RecyclerView
+    public val swipeRefreshLayout: SwipeRefreshLayout = SwipeRefreshLayout(context)
+
+    private var loadingLayout = R.layout.vrsl_loading
+    private var emptyLayout = R.layout.vrsl_empty
+    private var errorLayout = R.layout.vrsl_error
+    private var loadingView: View? = null
+    private var emptyView: View? = null
+    private var errorView: View? = null
+    private var stackFromEnd = false
+
+    private var dataAdapter: RecyclerView.Adapter<*>? = null
+    private var refreshListener: (() -> Unit)? = null
+    private var retryListener: (() -> Unit)? = null
+    private var itemClickListener: ((Int) -> Unit)? = null
+    private var collecting: Job? = null
+
+    private val dataObserver = object : RecyclerView.AdapterDataObserver() {
+        override fun onChanged() = onDataChanged()
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = onDataChanged()
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = onDataChanged()
+    }
+
+    public var controller: SuperListController = SuperListController()
+        set(value) {
+            field = value
+            render(value.state.value)
+            if (isAttachedToWindow) collectState()
+        }
+
+    public var spanCount: Int = 1
+        set(value) {
+            require(value >= 1) { "spanCount must be at least 1" }
+            if (field == value) return
+            field = value
+            applyLayoutManager()
+        }
+
+    init {
+        addView(swipeRefreshLayout, matchParent())
+        swipeRefreshLayout.addView(contentFrame, ViewGroup.LayoutParams(MATCH, MATCH))
+        contentFrame.addView(recyclerView)
+        swipeRefreshLayout.isEnabled = false
+        swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
+            recyclerView.isVisible && recyclerView.canScrollVertically(-1)
+        }
+        swipeRefreshLayout.setOnRefreshListener {
+            if (controller.beginRefresh()) {
+                refreshListener?.invoke()
+            } else {
+                swipeRefreshLayout.isRefreshing = controller.state.value.isRefreshing
+            }
+        }
+        recyclerView.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
+            override fun onChildViewAttachedToWindow(view: View) = bindClick(view)
+            override fun onChildViewDetachedFromWindow(view: View) = Unit
+        })
+        context.withStyledAttributes(attrs, R.styleable.VRSuperListView, defStyleAttr) {
+            loadingLayout = getResourceId(R.styleable.VRSuperListView_vrsl_loadingLayout, loadingLayout)
+            emptyLayout = getResourceId(R.styleable.VRSuperListView_vrsl_emptyLayout, emptyLayout)
+            errorLayout = getResourceId(R.styleable.VRSuperListView_vrsl_errorLayout, errorLayout)
+            stackFromEnd = getBoolean(R.styleable.VRSuperListView_vrsl_stackFromEnd, false)
+            spanCount = getInt(R.styleable.VRSuperListView_vrsl_spanCount, 1)
+
+            val divider = getDrawable(R.styleable.VRSuperListView_vrsl_divider)
+            val defaultHeight = divider?.intrinsicHeight?.coerceAtLeast(1) ?: 0
+            recyclerView.addItemDecoration(
+                RowSpacing(
+                    divider = divider,
+                    dividerHeight = size(R.styleable.VRSuperListView_vrsl_dividerHeight, defaultHeight),
+                    horizontal = size(R.styleable.VRSuperListView_vrsl_horizontalSpacing, 0),
+                    vertical = size(R.styleable.VRSuperListView_vrsl_verticalSpacing, 0),
+                ),
+            )
+
+            val padding = size(R.styleable.VRSuperListView_vrsl_listPadding, 0)
+            recyclerView.setPaddingRelative(
+                size(R.styleable.VRSuperListView_vrsl_listPaddingStart, padding),
+                size(R.styleable.VRSuperListView_vrsl_listPaddingTop, padding),
+                size(R.styleable.VRSuperListView_vrsl_listPaddingEnd, padding),
+                size(R.styleable.VRSuperListView_vrsl_listPaddingBottom, padding),
+            )
+            recyclerView.clipToPadding = getBoolean(R.styleable.VRSuperListView_vrsl_clipToPadding, true)
+            recyclerView.scrollBarStyle =
+                getInt(R.styleable.VRSuperListView_vrsl_scrollbarStyle, View.SCROLLBARS_INSIDE_OVERLAY)
+        }
+        applyLayoutManager()
+        render(controller.state.value)
+    }
+
+    public fun setAdapter(adapter: RecyclerView.Adapter<*>?) {
+        dataAdapter?.unregisterAdapterDataObserver(dataObserver)
+        dataAdapter = adapter
+        if (adapter != null) {
+            if (adapter.stateRestorationPolicy == RecyclerView.Adapter.StateRestorationPolicy.ALLOW) {
+                adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+            }
+            adapter.registerAdapterDataObserver(dataObserver)
+        }
+        recyclerView.adapter = adapter
+    }
+
+    public fun setOnRefreshListener(listener: (() -> Unit)?) {
+        refreshListener = listener
+        swipeRefreshLayout.isEnabled = listener != null
+    }
+
+    public fun setOnRetryListener(listener: (() -> Unit)?) {
+        retryListener = listener
+        errorView?.let(::bindRetry)
+    }
+
+    public fun setOnItemClickListener(listener: ((position: Int) -> Unit)?) {
+        itemClickListener = listener
+        recyclerView.children.forEach(::bindClick)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        collectState()
+    }
+
+    override fun onDetachedFromWindow() {
+        collecting?.cancel()
+        collecting = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>): Unit = dispatchFreezeSelfOnly(container)
+
+    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>): Unit = dispatchThawSelfOnly(container)
+
+    override fun onSaveInstanceState(): Parcelable {
+        val children = SparseArray<Parcelable>()
+        swipeRefreshLayout.saveHierarchyState(children)
+        return Bundle().apply {
+            putParcelable(KEY_SELF, super.onSaveInstanceState())
+            putSparseParcelableArray(KEY_CHILDREN, children)
+        }
+    }
+
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        if (state !is Bundle) {
+            super.onRestoreInstanceState(state)
+            return
+        }
+        state.classLoader = RecyclerView::class.java.classLoader
+        super.onRestoreInstanceState(BundleCompat.getParcelable(state, KEY_SELF, Parcelable::class.java))
+        BundleCompat.getSparseParcelableArray(state, KEY_CHILDREN, Parcelable::class.java)
+            ?.let(swipeRefreshLayout::restoreHierarchyState)
+    }
+
+    private fun collectState() {
+        collecting?.cancel()
+        val source = controller.state
+        collecting = CoroutineScope(Dispatchers.Main.immediate).launch { source.collect(::render) }
+    }
+
+    private fun render(state: SuperListState) {
+        val content = state.content
+        recyclerView.isVisible = content == ContentState.Content
+        loadingView = show(loadingView, loadingLayout, content == ContentState.Loading)
+        emptyView = show(emptyView, emptyLayout, content == ContentState.Empty)
+        errorView = show(errorView, errorLayout, content is ContentState.Error, ::bindRetry)
+        if (swipeRefreshLayout.isRefreshing != state.isRefreshing) {
+            swipeRefreshLayout.isRefreshing = state.isRefreshing
+        }
+    }
+
+    private fun show(current: View?, layout: Int, visible: Boolean, onCreate: (View) -> Unit = {}): View? {
+        if (current == null && !visible) return null
+        val view = current ?: LayoutInflater.from(context).inflate(layout, contentFrame, false).also {
+            contentFrame.addView(it)
+            onCreate(it)
+        }
+        view.isVisible = visible
+        return view
+    }
+
+    private fun bindRetry(error: View) {
+        val button = error.findViewById<View>(R.id.vrsl_retry)
+        button?.isVisible = retryListener != null
+        val target = button ?: error
+        target.setOnClickListener {
+            retryListener?.let { listener ->
+                controller.showLoading()
+                listener()
+            }
+        }
+        target.isClickable = retryListener != null
+    }
+
+    private fun bindClick(row: View) {
+        if (itemClickListener == null) return
+        row.setOnClickListener {
+            val position = recyclerView.getChildAdapterPosition(it)
+            if (position in 0 until dataCount()) itemClickListener?.invoke(position)
+        }
+    }
+
+    private fun onDataChanged() {
+        controller.itemsChanged(isEmpty = dataCount() == 0)
+        recyclerView.invalidateItemDecorations()
+    }
+
+    private fun dataCount(): Int = dataAdapter?.itemCount ?: 0
+
+    private fun applyLayoutManager() {
+        val position = (recyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
+        recyclerView.layoutManager = if (spanCount == 1) {
+            LinearLayoutManager(context).also { it.stackFromEnd = stackFromEnd }
+        } else {
+            GridLayoutManager(context, spanCount)
+        }
+        if (position != null && position >= 0) recyclerView.scrollToPosition(position)
+    }
+
+    private fun TypedArray.size(index: Int, default: Int) = getDimensionPixelSize(index, default)
+
+    private fun matchParent() = LayoutParams(MATCH, MATCH)
+
+    private companion object {
+        const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        const val KEY_SELF = "self"
+        const val KEY_CHILDREN = "children"
+    }
+}

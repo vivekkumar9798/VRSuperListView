@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="vrsl_recycler" type="id" />
+    <item name="vrsl_retry" type="id" />
+    <item name="vrsl_progress" type="id" />
+</resources>

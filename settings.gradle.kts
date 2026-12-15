@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "VRSuperListView"
 include(":app")
 include(":superlist")
+include(":superlist-view")

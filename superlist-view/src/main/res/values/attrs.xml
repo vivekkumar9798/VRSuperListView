@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="VRSuperListView">
+        <attr name="vrsl_spanCount" format="integer" />
+        <attr name="vrsl_stackFromEnd" format="boolean" />
+        <attr name="vrsl_loadMoreThreshold" format="integer" />
+
+        <attr name="vrsl_loadingLayout" format="reference" />
+        <attr name="vrsl_emptyLayout" format="reference" />
+        <attr name="vrsl_errorLayout" format="reference" />
+        <attr name="vrsl_loadMoreLayout" format="reference" />
+
+        <attr name="vrsl_divider" format="reference|color" />
+        <attr name="vrsl_dividerHeight" format="dimension" />
+        <attr name="vrsl_horizontalSpacing" format="dimension" />
+        <attr name="vrsl_verticalSpacing" format="dimension" />
+
+        <attr name="vrsl_listPadding" format="dimension" />
+        <attr name="vrsl_listPaddingTop" format="dimension" />
+        <attr name="vrsl_listPaddingBottom" format="dimension" />
+        <attr name="vrsl_listPaddingStart" format="dimension" />
+        <attr name="vrsl_listPaddingEnd" format="dimension" />
+        <attr name="vrsl_clipToPadding" format="boolean" />
+        <attr name="vrsl_scrollbarStyle">
+            <enum name="insideOverlay" value="0x0" />
+            <enum name="insideInset" value="0x01000000" />
+            <enum name="outsideOverlay" value="0x02000000" />
+            <enum name="outsideInset" value="0x03000000" />
+        </attr>
+    </declare-styleable>
+</resources>
