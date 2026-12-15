@@ -34,7 +34,7 @@ publishing {
         register<MavenPublication>("release") {
             groupId = "com.github.vivekkumar9798"
             artifactId = "VRSuperListView-core"
-            version = System.getenv("VERSION") ?: "1.0.0"
+            version = System.getenv("VERSION") ?: "1.0.1"
             from(components["java"])
         }
     }
