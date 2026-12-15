@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.util.AttributeSet
 import android.util.SparseArray
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -14,11 +15,16 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.os.BundleCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.github.vivekkumar9798.superlist.ContentState
+import io.github.vivekkumar9798.superlist.Edge
+import io.github.vivekkumar9798.superlist.LoadMoreState
+import io.github.vivekkumar9798.superlist.LoadMoreTrigger
 import io.github.vivekkumar9798.superlist.SuperListController
 import io.github.vivekkumar9798.superlist.SuperListState
 import kotlinx.coroutines.CoroutineScope
@@ -41,16 +47,26 @@ public class VRSuperListView @JvmOverloads constructor(
     private var loadingLayout = R.layout.vrsl_loading
     private var emptyLayout = R.layout.vrsl_empty
     private var errorLayout = R.layout.vrsl_error
+    private var loadMoreLayout = R.layout.vrsl_load_more
     private var loadingView: View? = null
     private var emptyView: View? = null
     private var errorView: View? = null
+    private var topLoadMoreView: View? = null
     private var stackFromEnd = false
 
     private var dataAdapter: RecyclerView.Adapter<*>? = null
     private var refreshListener: (() -> Unit)? = null
     private var retryListener: (() -> Unit)? = null
     private var itemClickListener: ((Int) -> Unit)? = null
+    private val loadMoreListeners = mutableMapOf<Edge, () -> Unit>()
+    private var triggers = newTriggers(LoadMoreTrigger.DEFAULT_THRESHOLD)
+    private val footer = LoadMoreFooterAdapter(layout = { loadMoreLayout }, onRetry = { retryLoadMore(Edge.BOTTOM) })
     private var collecting: Job? = null
+    private var checkPosted = false
+    private val edgeCheck = Runnable {
+        checkPosted = false
+        checkEdges()
+    }
 
     private val dataObserver = object : RecyclerView.AdapterDataObserver() {
         override fun onChanged() = onDataChanged()
@@ -61,6 +77,7 @@ public class VRSuperListView @JvmOverloads constructor(
     public var controller: SuperListController = SuperListController()
         set(value) {
             field = value
+            triggers = newTriggers(loadMoreThreshold)
             render(value.state.value)
             if (isAttachedToWindow) collectState()
         }
@@ -71,6 +88,14 @@ public class VRSuperListView @JvmOverloads constructor(
             if (field == value) return
             field = value
             applyLayoutManager()
+        }
+
+    public var loadMoreThreshold: Int = LoadMoreTrigger.DEFAULT_THRESHOLD
+        set(value) {
+            require(value >= 0) { "loadMoreThreshold must not be negative" }
+            field = value
+            triggers.forEach { it.threshold = value }
+            scheduleEdgeCheck()
         }
 
     init {
@@ -92,10 +117,16 @@ public class VRSuperListView @JvmOverloads constructor(
             override fun onChildViewAttachedToWindow(view: View) = bindClick(view)
             override fun onChildViewDetachedFromWindow(view: View) = Unit
         })
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = scheduleEdgeCheck()
+        })
+        recyclerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scheduleEdgeCheck() }
         context.withStyledAttributes(attrs, R.styleable.VRSuperListView, defStyleAttr) {
             loadingLayout = getResourceId(R.styleable.VRSuperListView_vrsl_loadingLayout, loadingLayout)
             emptyLayout = getResourceId(R.styleable.VRSuperListView_vrsl_emptyLayout, emptyLayout)
             errorLayout = getResourceId(R.styleable.VRSuperListView_vrsl_errorLayout, errorLayout)
+            loadMoreLayout = getResourceId(R.styleable.VRSuperListView_vrsl_loadMoreLayout, loadMoreLayout)
+            loadMoreThreshold = getInt(R.styleable.VRSuperListView_vrsl_loadMoreThreshold, loadMoreThreshold)
             stackFromEnd = getBoolean(R.styleable.VRSuperListView_vrsl_stackFromEnd, false)
             spanCount = getInt(R.styleable.VRSuperListView_vrsl_spanCount, 1)
 
@@ -134,7 +165,7 @@ public class VRSuperListView @JvmOverloads constructor(
             }
             adapter.registerAdapterDataObserver(dataObserver)
         }
-        recyclerView.adapter = adapter
+        recyclerView.adapter = adapter?.let { ConcatAdapter(it, footer) }
     }
 
     public fun setOnRefreshListener(listener: (() -> Unit)?) {
@@ -145,6 +176,11 @@ public class VRSuperListView @JvmOverloads constructor(
     public fun setOnRetryListener(listener: (() -> Unit)?) {
         retryListener = listener
         errorView?.let(::bindRetry)
+    }
+
+    public fun setOnLoadMoreListener(edge: Edge, listener: (() -> Unit)?) {
+        if (listener == null) loadMoreListeners.remove(edge) else loadMoreListeners[edge] = listener
+        render(controller.state.value)
     }
 
     public fun setOnItemClickListener(listener: ((position: Int) -> Unit)?) {
@@ -202,7 +238,49 @@ public class VRSuperListView @JvmOverloads constructor(
         if (swipeRefreshLayout.isRefreshing != state.isRefreshing) {
             swipeRefreshLayout.isRefreshing = state.isRefreshing
         }
+        renderLoadMore(state)
+        scheduleEdgeCheck()
     }
+
+    private fun renderLoadMore(state: SuperListState) {
+        footer.state = if (Edge.BOTTOM in loadMoreListeners) state.bottom else LoadMoreState.Idle
+        val showTop = Edge.TOP in loadMoreListeners && state.content == ContentState.Content && state.top.hasIndicator
+        topLoadMoreView = show(topLoadMoreView, loadMoreLayout, showTop) { view ->
+            view.updateLayoutParams<LayoutParams> {
+                gravity = Gravity.TOP
+                topMargin = recyclerView.paddingTop
+            }
+        }
+        if (showTop) topLoadMoreView?.let { bindLoadMore(it, state.top) { retryLoadMore(Edge.TOP) } }
+    }
+
+    private fun scheduleEdgeCheck() {
+        if (checkPosted || loadMoreListeners.isEmpty()) return
+        checkPosted = true
+        post(edgeCheck)
+    }
+
+    private fun checkEdges() {
+        val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+        if (recyclerView.isLayoutRequested || recyclerView.hasPendingAdapterUpdates()) return
+        val total = dataCount()
+        val first = manager.findFirstVisibleItemPosition().coerceAtMost(total - 1)
+        val last = manager.findLastVisibleItemPosition().coerceAtMost(total - 1)
+        val generation = controller.state.value.generation
+        for (trigger in triggers) {
+            val listener = loadMoreListeners[trigger.edge] ?: continue
+            if (trigger.shouldLoad(first, last, total, generation) && controller.tryLoadMore(trigger.edge)) {
+                trigger.onFired(total, generation)
+                listener()
+            }
+        }
+    }
+
+    private fun retryLoadMore(edge: Edge) {
+        if (controller.retryLoadMore(edge)) loadMoreListeners[edge]?.invoke()
+    }
+
+    private fun newTriggers(threshold: Int) = Edge.entries.map { LoadMoreTrigger(it, threshold) }
 
     private fun show(current: View?, layout: Int, visible: Boolean, onCreate: (View) -> Unit = {}): View? {
         if (current == null && !visible) return null
@@ -247,7 +325,11 @@ public class VRSuperListView @JvmOverloads constructor(
         recyclerView.layoutManager = if (spanCount == 1) {
             LinearLayoutManager(context).also { it.stackFromEnd = stackFromEnd }
         } else {
-            GridLayoutManager(context, spanCount)
+            GridLayoutManager(context, spanCount).also { grid ->
+                grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int) = if (position < dataCount()) 1 else grid.spanCount
+                }
+            }
         }
         if (position != null && position >= 0) recyclerView.scrollToPosition(position)
     }
