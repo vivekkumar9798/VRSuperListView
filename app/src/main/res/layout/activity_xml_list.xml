@@ -29,6 +29,7 @@
         app:vrsl_dividerVisibility="gone"
         app:vrsl_horizontalSpacing="12dp"
         app:vrsl_itemAnimation="slideUp"
+        app:vrsl_showScrollBar="false"
         app:vrsl_listPadding="12dp"
         app:vrsl_verticalSpacing="12dp" />
 </androidx.constraintlayout.widget.ConstraintLayout>

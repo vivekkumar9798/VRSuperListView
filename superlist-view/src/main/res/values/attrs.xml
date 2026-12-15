@@ -48,6 +48,7 @@
         <attr name="vrsl_listPaddingStart" format="dimension" />
         <attr name="vrsl_listPaddingEnd" format="dimension" />
         <attr name="vrsl_clipToPadding" format="boolean" />
+        <attr name="vrsl_showScrollBar" format="boolean" />
         <attr name="vrsl_scrollbarStyle">
             <enum name="insideOverlay" value="0x0" />
             <enum name="insideInset" value="0x01000000" />

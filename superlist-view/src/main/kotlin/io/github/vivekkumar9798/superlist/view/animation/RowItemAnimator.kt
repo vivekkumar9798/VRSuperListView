@@ -2,12 +2,11 @@ package io.github.vivekkumar9798.superlist.view.animation
 
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.RecyclerView
-import io.github.vivekkumar9798.superlist.animation.ItemAnimation
 
 internal class RowItemAnimator(private val entrance: RowEntranceAnimator) : DefaultItemAnimator() {
 
     override fun animateAdd(holder: RecyclerView.ViewHolder): Boolean {
-        if (entrance.animation == ItemAnimation.NONE) return super.animateAdd(holder)
+        if (!entrance.isEntering(holder.itemView)) return super.animateAdd(holder)
         dispatchAddFinished(holder)
         return false
     }

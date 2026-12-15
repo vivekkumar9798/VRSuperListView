@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.TextView
+import io.github.vivekkumar9798.superlist.animation.ItemAnimation
 import io.github.vivekkumar9798.superlist.model.Edge
 import io.github.vivekkumar9798.superlist.view.R
 import io.github.vivekkumar9798.superlist.view.Row
@@ -23,6 +24,7 @@ import io.github.vivekkumar9798.superlist.view.rowAdapter
 import io.github.vivekkumar9798.superlist.view.rowAt
 import io.github.vivekkumar9798.superlist.view.rows
 import io.github.vivekkumar9798.superlist.view.submitAndWait
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -147,6 +150,27 @@ class ItemStyleTest {
         list.controller.showItems(isEmpty = false)
         idle()
         assertNull(list.recyclerView.rowAt(0).backgroundTintList)
+    }
+
+    @Test fun `scroll bar can be hidden and shown`() {
+        assertTrue(list.recyclerView.isVerticalScrollBarEnabled)
+        list.hideScrollBar()
+        assertFalse(list.recyclerView.isVerticalScrollBarEnabled)
+        list.showScrollBar()
+        assertTrue(list.recyclerView.isVerticalScrollBarEnabled)
+    }
+
+    @Test fun `shadow fades in with the row`() {
+        list.setItemElevation(6f)
+        list.itemAnimation = ItemAnimation.FADE
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        show()
+        val row = list.recyclerView.rowAt(4)
+        assertTrue(row.alpha < 1f)
+        assertEquals(row.elevation * row.alpha, row.z, 0.01f)
+        repeat(60) { idle() }
+        assertEquals(row.elevation, row.z, 0f)
     }
 
     @Test fun `page loader is not styled`() {

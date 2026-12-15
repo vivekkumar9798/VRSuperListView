@@ -74,6 +74,8 @@ internal class RowEntranceAnimator {
         (row.getTag(R.id.vrsl_entering) as? ValueAnimator)?.end()
     }
 
+    fun isEntering(row: View): Boolean = row.getTag(R.id.vrsl_entering) != null
+
     private fun markSeen(position: Int): Boolean {
         if (position < 0) return false
         if (lastSeen < 0) {
@@ -97,6 +99,7 @@ internal class RowEntranceAnimator {
     ) {
         val left = 1f - moveDone
         row.alpha = animation.startAlpha + (1f - animation.startAlpha) * alphaDone
+        row.translationZ = row.elevation * (row.alpha - 1f)
         row.translationX = offsetX * left
         row.translationY = offsetY * left
         row.scaleX = 1f - (1f - animation.startScale) * left

@@ -160,7 +160,7 @@ class SampleFlowTest {
 
     @Test fun homeOpensEveryDemo() {
         launchActivity<MainActivity>().use { screen ->
-            val demos = listOf(R.string.xml_list, R.string.compose_list, R.string.xml_grid, R.string.compose_grid, R.string.xml_chat, R.string.compose_chat)
+            val demos = listOf(R.string.xml_list, R.string.compose_list, R.string.xml_grid, R.string.compose_grid, R.string.xml_chat, R.string.compose_chat, R.string.xml_expandable, R.string.compose_expandable)
             screen.await("cards") { it.binding.demos.recyclerView.childCount == demos.size }
             val titles = screen.read { home ->
                 (0 until demos.size).map { ItemDemoBinding.bind(home.binding.demos.recyclerView.getChildAt(it)).title.text.toString() }

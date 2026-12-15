@@ -1,6 +1,6 @@
 # VRSuperListView
 
-A list library for Android with one state model and two native UIs: `VRSuperListView` for XML screens and `VRSuperList` / `VRSuperGrid` for Jetpack Compose. It is a from-scratch replacement for SuperListView.
+A list library for Android with one state model and two native UIs: `VRSuperListView` for XML screens and `VRSuperList`, `VRSuperGrid` and `VRExpandableList` for Jetpack Compose. It is a from-scratch replacement for SuperListView.
 
 | Home | List | Grid | Chat |
 |:---:|:---:|:---:|:---:|
@@ -8,7 +8,10 @@ A list library for Android with one state model and two native UIs: `VRSuperList
 
 ## What it does
 
-- List and grid
+- List, grid and expandable list
+- Card look from code or XML: background, corners, shadow, border, font, text color
+- Divider you can show, hide or remove
+- Empty state with icon, title, message and button
 - Loading, content, empty and error states, with retry
 - Pull to refresh
 - Load more at the bottom and at the top, for feeds and chat
@@ -155,6 +158,13 @@ BindingListAdapter<Message, ViewBinding>(
 | `vrsl_errorLayout` | Replace the error layout. Give the retry button `@id/vrsl_retry` | built in |
 | `vrsl_loadMoreLayout` | Replace the page loader. Use `@id/vrsl_progress` and `@id/vrsl_retry` | built in |
 | `vrsl_divider`, `vrsl_dividerHeight` | Line between rows. Lists only | none |
+| `vrsl_dividerVisibility` | `visible`, `invisible` (keeps its space), `gone` | visible |
+| `vrsl_itemBackgroundColor`, `vrsl_itemCornerRadius` | Background of each row | from the row layout |
+| `vrsl_itemElevation`, `vrsl_itemShadowColor` | Shadow of each row. The color needs Android 9 | from the row layout |
+| `vrsl_itemStrokeColor`, `vrsl_itemStrokeWidth` | Border of each row | none |
+| `vrsl_itemTextColor`, `vrsl_itemFont` | Text of each row | from the row layout |
+| `vrsl_emptyIcon`, `vrsl_emptyTitle`, `vrsl_emptyMessage` | Content of the built-in empty view | a short text |
+| `vrsl_showScrollBar` | Show the bar at the side while scrolling | true |
 | `vrsl_horizontalSpacing`, `vrsl_verticalSpacing` | Gaps between items | 0 |
 | `vrsl_listPadding`, and `Top`, `Bottom`, `Start`, `End` | Padding of the list | 0 |
 | `vrsl_clipToPadding` | Clip rows at the padding | true |
@@ -188,6 +198,94 @@ VRSuperList(
 `VRSuperGrid` is the same with `columns = GridCells.Fixed(2)`. Replace the `loading`, `empty`, `error` and `loadMore` slots to change how the states look.
 
 Keys must be types that fit in a `Bundle`, such as `Int`, `Long` or `String`. If two items share a key, the first one is shown.
+
+## Look of the rows
+
+XML, on `VRSuperListView`. Sizes are in dp, text in sp.
+
+| Method | Effect |
+|---|---|
+| `setItemBackgroundColor(color)` | Background. `setBackgroundColor` on the view itself sets the color behind the rows |
+| `setItemCornerRadius(dp)`, `setItemStroke(color, dp)` | Corners and border |
+| `setItemElevation(dp)`, `setItemShadowColor(color)` | Shadow. Leave room for it with `vrsl_listPadding` and spacing |
+| `setItemTextColor(color, ids)`, `setItemFont(font, ids)`, `setItemTextSize(sp, ids)` | Text. Pass view ids to change only those views, or none to change every text |
+| `setItemSpacing(horizontal, vertical)` | Gaps |
+| `itemAnimation` | Entry animation |
+| `itemStyle` | All of the look as one value, to share between lists |
+| `clearItemStyle()` | Back to the look in the row layout |
+| `setDivider(color, dp)` | Line between rows |
+| `showDivider()`, `hideDivider()`, `goneDivider()` | Draw it, keep only its space, or remove both |
+| `showScrollBar()`, `hideScrollBar()` | The bar at the side |
+
+```kotlin
+list.setItemBackgroundColor(Color.WHITE)
+list.setItemCornerRadius(16f)
+list.setItemElevation(4f)
+list.setItemTextColor(Color.BLACK, R.id.title)
+list.goneDivider()
+```
+
+Compose: wrap the row in a card, and pass `dividerVisibility` to the list.
+
+```kotlin
+SuperListCard(
+    style = SuperListCardStyle(
+        containerColor = Color.White,
+        elevation = 4.dp,
+        fontFamily = FontFamily.Serif,
+    ),
+) { PostRow(post) }
+```
+
+A color or font set directly on a `Text` wins over the card.
+
+## Empty view
+
+| Method | Effect |
+|---|---|
+| `setEmptyTitle`, `setEmptyMessage`, `setEmptyIcon` | Content |
+| `setEmptyButton(text) { }` | Button. Pass `null` for both to remove it |
+| `setEmptyTextColor`, `setEmptyFont` | Look |
+| `setEmptyView(view)` | Use your own view. `null` brings the built-in one back |
+| `hideEmptyView()`, `showEmptyView()` | Turn it off or on. It only ever appears when there are no rows |
+
+A custom `vrsl_emptyLayout` works with the same methods if it uses the ids `vrsl_empty_icon`, `vrsl_empty_title`, `vrsl_empty_message` and `vrsl_empty_button`.
+
+In Compose, pass `empty = { SuperListDefaults.Empty(text, message = ..., icon = ..., buttonText = ..., onButtonClick = ...) }` or any composable.
+
+## Expandable list
+
+Keep an `ExpansionState` in the ViewModel. It knows which groups are open, so they stay open after rotation and refresh. `ExpansionState(singleExpand = true)` allows one open group at a time.
+
+```kotlin
+val adapter = ExpandableAdapter<Section, Service, ItemGroupBinding, ItemChildBinding>(
+    expansion = viewModel.expansion,
+    groupId = { it.id },
+    childrenOf = { it.services },
+    childId = { it.id },
+    inflateGroup = { inflater, parent -> ItemGroupBinding.inflate(inflater, parent, false) },
+    inflateChild = { inflater, parent -> ItemChildBinding.inflate(inflater, parent, false) },
+    bindGroup = { row, section, expanded -> row.arrow.animate().rotation(if (expanded) 180f else 0f) },
+    bindChild = { row, section, service -> row.title.text = service.name },
+    onChildClick = { section, service -> open(service) },
+)
+list.setAdapter(adapter)
+adapter.submitGroups(sections)
+```
+
+```kotlin
+VRExpandableList(
+    groups = sections,
+    groupKey = { it.id },
+    childrenOf = { it.services },
+    childKey = { it.id },
+    expansion = viewModel.expansion,
+    groupContent = { section, expanded, toggle -> GroupRow(section, expanded, Modifier.clickable(onClick = toggle)) },
+    childContent = { section, service -> ServiceRow(service) },
+)
+```
+
+Tapping a group toggles it. From code use `toggle`, `expand`, `collapse`, `expandAll` and `collapseAll`. With `ExpandableAdapter`, use `onChildClick` instead of `setOnItemClickListener`. Child ids only need to be unique inside their group.
 
 ## Animations
 

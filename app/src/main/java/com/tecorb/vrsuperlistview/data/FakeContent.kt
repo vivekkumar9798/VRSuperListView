@@ -27,6 +27,10 @@ data class Post(
     val rating: Double,
 )
 
+data class ServiceSection(val category: Category, val services: List<Post>) {
+    val title: String = category.name.lowercase().replaceFirstChar { it.uppercase() }
+}
+
 data class Message(val id: Int, val text: String, val isMine: Boolean, val sentAt: Long)
 
 fun ItemAnimation.next(): ItemAnimation = ItemAnimation.entries[(ordinal + 1) % ItemAnimation.entries.size]
@@ -49,6 +53,10 @@ object FakeContent {
         val id = it.getInt("id")
         Message(id, it.getString("text"), it.getBoolean("mine"), sentAt(id))
     }
+
+    fun sections(context: Context): List<ServiceSection> = posts(context)
+        .groupBy { it.category }
+        .map { (category, posts) -> ServiceSection(category, posts.distinctBy { it.title.substringBefore(',') }) }
 
     private fun sentAt(id: Int): Long {
         val daysAgo = if (id <= 20) 2 else if (id <= 42) 1 else 0

@@ -19,6 +19,8 @@ import com.tecorb.vrsuperlistview.databinding.ActivityMainBinding
 import com.tecorb.vrsuperlistview.databinding.ItemDemoBinding
 import com.tecorb.vrsuperlistview.ui.chat.ComposeChatActivity
 import com.tecorb.vrsuperlistview.ui.chat.XmlChatActivity
+import com.tecorb.vrsuperlistview.ui.expandable.ComposeExpandableActivity
+import com.tecorb.vrsuperlistview.ui.expandable.XmlExpandableActivity
 import com.tecorb.vrsuperlistview.ui.list.ComposeListActivity
 import com.tecorb.vrsuperlistview.ui.list.XmlListActivity
 import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
@@ -41,6 +43,8 @@ private val demos = listOf(
     Demo(R.string.compose_grid, R.string.grid_subtitle, R.drawable.ic_grid, R.color.orange, ComposeListActivity::class.java, true),
     Demo(R.string.xml_chat, R.string.chat_subtitle, R.drawable.ic_chat, R.color.blue, XmlChatActivity::class.java),
     Demo(R.string.compose_chat, R.string.chat_subtitle, R.drawable.ic_chat, R.color.violet, ComposeChatActivity::class.java),
+    Demo(R.string.xml_expandable, R.string.expandable_subtitle, R.drawable.ic_expandable, R.color.pink, XmlExpandableActivity::class.java),
+    Demo(R.string.compose_expandable, R.string.expandable_subtitle, R.drawable.ic_expandable, R.color.indigo, ComposeExpandableActivity::class.java),
 )
 
 class MainActivity : AppCompatActivity() {

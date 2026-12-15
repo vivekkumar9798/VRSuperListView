@@ -34,7 +34,7 @@ This is not a drop-in swap. `BaseAdapter` classes have to be converted, and load
 
 | SuperListView | VRSuperListView |
 |---|---|
-| `superlv__empty` | `vrsl_emptyLayout` |
+| `superlv__empty` | `vrsl_emptyLayout`, or `setEmptyView(view)` |
 | `superlv__progress` | `vrsl_loadingLayout` |
 | `superlv__moreProgress` | `vrsl_loadMoreLayout` |
 | `superlv__listDivider` | `vrsl_divider` |

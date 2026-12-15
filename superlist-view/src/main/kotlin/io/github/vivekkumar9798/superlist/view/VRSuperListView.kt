@@ -44,6 +44,7 @@ import io.github.vivekkumar9798.superlist.view.animation.RowEntranceAnimator
 import io.github.vivekkumar9798.superlist.view.animation.RowItemAnimator
 import io.github.vivekkumar9798.superlist.view.databinding.VrslSuperListViewBinding
 import io.github.vivekkumar9798.superlist.view.decoration.RowSpacingDecoration
+import io.github.vivekkumar9798.superlist.view.expansion.ExpandableAdapter
 import io.github.vivekkumar9798.superlist.view.state.EmptyContent
 import io.github.vivekkumar9798.superlist.view.style.ItemStyle
 import io.github.vivekkumar9798.superlist.view.style.ItemStyler
@@ -225,6 +226,7 @@ public class VRSuperListView @JvmOverloads constructor(
             recyclerView.scrollBarStyle =
                 getInt(R.styleable.VRSuperListView_vrsl_scrollbarStyle, View.SCROLLBARS_INSIDE_OVERLAY)
             itemStyle = readItemStyle()
+            if (!getBoolean(R.styleable.VRSuperListView_vrsl_showScrollBar, true)) hideScrollBar()
         }
         applyLayoutManager()
         render(controller.state.value)
@@ -293,6 +295,14 @@ public class VRSuperListView @JvmOverloads constructor(
 
     public fun setItemTextSize(sizeSp: Float?, @IdRes vararg viewIds: Int): Unit =
         changeText(viewIds) { it.copy(sizeSp = sizeSp) }
+
+    public fun showScrollBar() {
+        recyclerView.isVerticalScrollBarEnabled = true
+    }
+
+    public fun hideScrollBar() {
+        recyclerView.isVerticalScrollBarEnabled = false
+    }
 
     public fun clearItemStyle() {
         itemStyle = ItemStyle()
@@ -535,7 +545,7 @@ public class VRSuperListView @JvmOverloads constructor(
     }
 
     private fun bindClick(row: View) {
-        if (itemClickListener == null) return
+        if (itemClickListener == null || dataAdapter is ExpandableAdapter<*, *, *, *>) return
         row.setOnClickListener {
             val position = recyclerView.getChildAdapterPosition(it)
             if (position in 0 until dataCount()) itemClickListener?.invoke(position)
@@ -546,6 +556,9 @@ public class VRSuperListView @JvmOverloads constructor(
         controller.itemsChanged(isEmpty = dataCount() == 0)
         if (rowSpacing.hasRowGap) recyclerView.invalidateItemDecorations()
     }
+
+    private fun fillsWidth(position: Int): Boolean =
+        position >= dataCount() || (dataAdapter as? ExpandableAdapter<*, *, *, *>)?.isGroup(position) == true
 
     private fun dataCount(): Int = dataAdapter?.itemCount ?: 0
 
@@ -600,7 +613,7 @@ public class VRSuperListView @JvmOverloads constructor(
     private inner class GridLayout(columns: Int) : GridLayoutManager(context, columns) {
         init {
             spanSizeLookup = object : SpanSizeLookup() {
-                override fun getSpanSize(position: Int) = if (position < dataCount()) 1 else spanCount
+                override fun getSpanSize(position: Int) = if (fillsWidth(position)) spanCount else 1
             }
         }
 

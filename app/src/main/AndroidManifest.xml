@@ -27,6 +27,8 @@
         <activity android:name=".ui.list.ComposeListActivity" />
         <activity android:name=".ui.chat.ComposeChatActivity"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.expandable.XmlExpandableActivity" />
+        <activity android:name=".ui.expandable.ComposeExpandableActivity" />
     </application>
 
 </manifest>

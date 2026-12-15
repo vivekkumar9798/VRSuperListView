@@ -64,6 +64,7 @@
         app:vrsl_clipToPadding="false"
         app:vrsl_horizontalSpacing="12dp"
         app:vrsl_itemAnimation="pop"
+        app:vrsl_showScrollBar="false"
         app:vrsl_listPadding="16dp"
         app:vrsl_spanCount="2"
         app:vrsl_verticalSpacing="12dp" />

@@ -11,6 +11,15 @@
     <string name="options">Options</string>
     <string name="xml_grid">XML grid</string>
     <string name="compose_grid">Compose grid</string>
+    <string name="xml_expandable">XML expandable</string>
+    <string name="compose_expandable">Compose expandable</string>
+    <string name="expandable_subtitle">Groups open and close</string>
+    <string name="expand_all">Expand all</string>
+    <string name="collapse_all">Collapse all</string>
+    <plurals name="service_count">
+        <item quantity="one">%1$d service</item>
+        <item quantity="other">%1$d services</item>
+    </plurals>
     <string name="home_subtitle">One list library for XML and Compose</string>
     <string name="list_subtitle">Refresh, load more, swipe</string>
     <string name="grid_subtitle">Two columns, same API</string>
