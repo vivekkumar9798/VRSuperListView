@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import io.github.vivekkumar9798.superlist.expansion.ExpansionState
 import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
+import io.github.vivekkumar9798.superlist.view.adapter.fillStaggeredRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,7 +61,10 @@ public class ExpandableAdapter<G : Any, C : Any, GB : ViewBinding, CB : ViewBind
     @Suppress("UNCHECKED_CAST")
     override fun onBindViewHolder(holder: BindingListAdapter.Holder<ViewBinding>, position: Int) {
         when (val row = rows.currentList[position]) {
-            is ExpandableRow.Group -> bindGroup(holder.binding as GB, row.group, row.expanded)
+            is ExpandableRow.Group -> {
+                holder.fillStaggeredRow()
+                bindGroup(holder.binding as GB, row.group, row.expanded)
+            }
             is ExpandableRow.Child -> bindChild(holder.binding as CB, row.group, row.child)
         }
     }
@@ -75,6 +79,10 @@ public class ExpandableAdapter<G : Any, C : Any, GB : ViewBinding, CB : ViewBind
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         collecting?.cancel()
         collecting = null
+    }
+
+    internal fun click(position: Int) {
+        rows.currentList.getOrNull(position)?.let(::onClick)
     }
 
     private fun rowOf(holder: RecyclerView.ViewHolder) = rows.currentList.getOrNull(holder.bindingAdapterPosition)

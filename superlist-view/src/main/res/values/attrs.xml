@@ -2,6 +2,12 @@
 <resources>
     <declare-styleable name="VRSuperListView">
         <attr name="vrsl_spanCount" format="integer" />
+        <attr name="vrsl_orientation">
+            <enum name="vertical" value="0" />
+            <enum name="horizontal" value="1" />
+        </attr>
+        <attr name="vrsl_staggered" format="boolean" />
+        <attr name="vrsl_snap" format="boolean" />
         <attr name="vrsl_stackFromEnd" format="boolean" />
         <attr name="vrsl_loadMoreThreshold" format="integer" />
 

@@ -5,7 +5,9 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import io.github.vivekkumar9798.superlist.style.DividerVisibility
 import kotlin.math.roundToInt
 
@@ -19,36 +21,86 @@ internal class RowSpacingDecoration(
 
     private val lineSpace: Int get() = if (visibility == DividerVisibility.GONE) 0 else dividerHeight
 
-    val hasRowGap: Boolean get() = lineSpace + vertical > 0
+    val hasRowGap: Boolean get() = lineSpace + vertical + horizontal > 0
 
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         outRect.setEmpty()
         val position = parent.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION) return
-        val grid = parent.layoutManager as? GridLayoutManager
-        val lastPosition = parent.lastPosition
-        if (grid == null) {
-            if (position < lastPosition) outRect.bottom = lineSpace + vertical
-            return
+        when (val manager = parent.layoutManager) {
+            is GridLayoutManager -> setGridOffsets(outRect, view, position, parent, manager)
+            is StaggeredGridLayoutManager -> setStaggeredOffsets(outRect, view, parent, manager)
+            is LinearLayoutManager -> if (position < parent.lastPosition) {
+                setRowGap(outRect, parent, manager.orientation == RecyclerView.HORIZONTAL)
+            }
         }
+    }
+
+    private fun setGridOffsets(
+        outRect: Rect,
+        view: View,
+        position: Int,
+        parent: RecyclerView,
+        grid: GridLayoutManager,
+    ) {
         val spans = grid.spanCount
         val lookup = grid.spanSizeLookup
-        if (lookup.getSpanGroupIndex(position, spans) < lookup.getSpanGroupIndex(lastPosition, spans)) {
-            outRect.bottom = lineSpace + vertical
+        val sideways = grid.orientation == RecyclerView.HORIZONTAL
+        if (lookup.getSpanGroupIndex(position, spans) < lookup.getSpanGroupIndex(parent.lastPosition, spans)) {
+            setRowGap(outRect, parent, sideways)
         }
         val params = view.layoutParams as GridLayoutManager.LayoutParams
-        if (params.spanSize == spans) return
-        val before = horizontal * params.spanIndex / spans
-        val after = horizontal - horizontal * (params.spanIndex + params.spanSize) / spans
-        val rtl = parent.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        outRect.left = if (rtl) after else before
-        outRect.right = if (rtl) before else after
+        if (params.spanSize < spans) {
+            setColumnGap(outRect, parent, sideways, params.spanIndex, params.spanSize, spans)
+        }
+    }
+
+    private fun setStaggeredOffsets(
+        outRect: Rect,
+        view: View,
+        parent: RecyclerView,
+        grid: StaggeredGridLayoutManager,
+    ) {
+        val sideways = grid.orientation == RecyclerView.HORIZONTAL
+        setRowGap(outRect, parent, sideways)
+        val params = view.layoutParams as StaggeredGridLayoutManager.LayoutParams
+        if (!params.isFullSpan) setColumnGap(outRect, parent, sideways, params.spanIndex, 1, grid.spanCount)
+    }
+
+    private fun setRowGap(outRect: Rect, parent: RecyclerView, sideways: Boolean) {
+        when {
+            !sideways -> outRect.bottom = lineSpace + vertical
+            parent.isRtl -> outRect.left = horizontal
+            else -> outRect.right = horizontal
+        }
+    }
+
+    private fun setColumnGap(
+        outRect: Rect,
+        parent: RecyclerView,
+        sideways: Boolean,
+        index: Int,
+        size: Int,
+        spans: Int,
+    ) {
+        val gap = if (sideways) vertical else horizontal
+        val before = gap * index / spans
+        val after = gap - gap * (index + size) / spans
+        if (sideways) {
+            outRect.top = before
+            outRect.bottom = after
+        } else {
+            outRect.left = if (parent.isRtl) after else before
+            outRect.right = if (parent.isRtl) before else after
+        }
     }
 
     override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
         val line = divider ?: return
         if (visibility != DividerVisibility.VISIBLE || dividerHeight == 0) return
-        if (parent.layoutManager is GridLayoutManager) return
+        val manager = parent.layoutManager
+        val isList = manager is LinearLayoutManager && manager !is GridLayoutManager
+        if (!isList || (manager as LinearLayoutManager).orientation == RecyclerView.HORIZONTAL) return
         val left = parent.paddingLeft
         val right = parent.width - parent.paddingRight
         for (index in 0 until parent.childCount) {
@@ -61,6 +113,8 @@ internal class RowSpacingDecoration(
             line.draw(canvas)
         }
     }
+
+    private val RecyclerView.isRtl: Boolean get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
 
     private val RecyclerView.lastPosition: Int get() = (adapter?.itemCount ?: 0) - 1
 

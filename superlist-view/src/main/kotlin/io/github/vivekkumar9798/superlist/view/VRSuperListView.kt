@@ -27,7 +27,9 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSnapHelper
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
 import io.github.vivekkumar9798.superlist.controller.SuperListController
@@ -45,6 +47,8 @@ import io.github.vivekkumar9798.superlist.view.animation.RowItemAnimator
 import io.github.vivekkumar9798.superlist.view.databinding.VrslSuperListViewBinding
 import io.github.vivekkumar9798.superlist.view.decoration.RowSpacingDecoration
 import io.github.vivekkumar9798.superlist.view.expansion.ExpandableAdapter
+import io.github.vivekkumar9798.superlist.view.header.StickyHeaderPresenter
+import io.github.vivekkumar9798.superlist.view.reorder.DragToReorderCallback
 import io.github.vivekkumar9798.superlist.view.state.EmptyContent
 import io.github.vivekkumar9798.superlist.view.style.ItemStyle
 import io.github.vivekkumar9798.superlist.view.style.ItemStyler
@@ -95,12 +99,23 @@ public class VRSuperListView @JvmOverloads constructor(
     private var itemClickListener: ((Int) -> Unit)? = null
     private val loadMoreListeners = mutableMapOf<Edge, () -> Unit>()
     private var triggers = newTriggers(LoadMoreTrigger.DEFAULT_THRESHOLD)
-    private val footer = LoadMoreFooterAdapter(layout = { loadMoreLayout }, onRetry = { retryLoadMore(Edge.BOTTOM) })
+    private val footer = LoadMoreFooterAdapter(
+        layout = { loadMoreLayout },
+        isHorizontal = { isHorizontal },
+        onRetry = { retryLoadMore(Edge.BOTTOM) },
+    )
     private var touchHelper: ItemTouchHelper? = null
     internal var swipeCallback: SwipeToDismissCallback? = null
         private set
+    private var dragHelper: ItemTouchHelper? = null
+    internal var dragCallback: DragToReorderCallback? = null
+        private set
+    private val snapHelper = LinearSnapHelper()
+    private val stickyHeader = StickyHeaderPresenter(recyclerView, binding.vrslContent, styler, ::clickStickyHeader)
+    internal val stickyHeaderView: View? get() = stickyHeader.view
     private var collecting: Job? = null
     private var checkPosted = false
+    private var pendingPosition: Int? = null
     private val edgeCheck = Runnable {
         checkPosted = false
         checkEdges()
@@ -108,6 +123,11 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private val dataObserver = object : RecyclerView.AdapterDataObserver() {
         override fun onChanged() = onDataChanged()
+
+        override fun onItemRangeChanged(positionStart: Int, itemCount: Int) = refreshStickyHeader()
+
+        override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) = refreshStickyHeader()
+
         override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
             entrance.onInserted(positionStart, itemCount)
             onDataChanged()
@@ -133,6 +153,26 @@ public class VRSuperListView @JvmOverloads constructor(
             if (field == value) return
             field = value
             applyLayoutManager()
+        }
+
+    public var isHorizontal: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            applyLayoutManager()
+        }
+
+    public var isStaggered: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            applyLayoutManager()
+        }
+
+    public var isSnapEnabled: Boolean = false
+        set(value) {
+            field = value
+            snapHelper.attachToRecyclerView(if (value) recyclerView else null)
         }
 
     public var itemAnimation: ItemAnimation
@@ -186,8 +226,12 @@ public class VRSuperListView @JvmOverloads constructor(
             override fun onChildViewDetachedFromWindow(view: View) = entrance.finish(view)
         })
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = scheduleEdgeCheck()
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                scheduleEdgeCheck()
+                updateStickyHeader()
+            }
         })
+        recyclerView.addOnItemTouchListener(stickyHeader)
         context.withStyledAttributes(attrs, R.styleable.VRSuperListView, defStyleAttr) {
             loadingLayout = getResourceId(R.styleable.VRSuperListView_vrsl_loadingLayout, loadingLayout)
             emptyLayout = getResourceId(R.styleable.VRSuperListView_vrsl_emptyLayout, emptyLayout)
@@ -197,6 +241,9 @@ public class VRSuperListView @JvmOverloads constructor(
             itemAnimation = ItemAnimation.entries[getInt(R.styleable.VRSuperListView_vrsl_itemAnimation, 0)]
             stackFromEnd = getBoolean(R.styleable.VRSuperListView_vrsl_stackFromEnd, false)
             spanCount = getInt(R.styleable.VRSuperListView_vrsl_spanCount, 1)
+            isHorizontal = getInt(R.styleable.VRSuperListView_vrsl_orientation, 0) == 1
+            isStaggered = getBoolean(R.styleable.VRSuperListView_vrsl_staggered, false)
+            isSnapEnabled = getBoolean(R.styleable.VRSuperListView_vrsl_snap, false)
 
             val divider = getDrawable(R.styleable.VRSuperListView_vrsl_divider)
             val defaultHeight = divider?.intrinsicHeight?.coerceAtLeast(1) ?: 0
@@ -235,6 +282,7 @@ public class VRSuperListView @JvmOverloads constructor(
     public fun setAdapter(adapter: RecyclerView.Adapter<*>?) {
         dataAdapter?.unregisterAdapterDataObserver(dataObserver)
         dataAdapter = adapter
+        stickyHeader.adapter = adapter
         if (adapter != null) {
             if (adapter.stateRestorationPolicy == RecyclerView.Adapter.StateRestorationPolicy.ALLOW) {
                 adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -365,7 +413,7 @@ public class VRSuperListView @JvmOverloads constructor(
         onDismiss: (position: Int) -> Boolean,
     ) {
         disableSwipeToDismiss()
-        val callback = SwipeToDismissCallback(::dataCount, canDismiss, onDismiss)
+        val callback = SwipeToDismissCallback(::dataCount, ::isHorizontal, canDismiss, onDismiss)
         swipeCallback = callback
         touchHelper = ItemTouchHelper(callback).also { it.attachToRecyclerView(recyclerView) }
     }
@@ -374,6 +422,28 @@ public class VRSuperListView @JvmOverloads constructor(
         touchHelper?.attachToRecyclerView(null)
         touchHelper = null
         swipeCallback = null
+    }
+
+    public fun enableDragToReorder(
+        canDrag: (position: Int) -> Boolean = { true },
+        onMove: (from: Int, to: Int) -> Boolean,
+    ) {
+        disableDragToReorder()
+        val callback = DragToReorderCallback(::dataCount, ::dragDirections, canDrag, onMove)
+        dragCallback = callback
+        dragHelper = ItemTouchHelper(callback).also { it.attachToRecyclerView(recyclerView) }
+    }
+
+    public fun disableDragToReorder() {
+        dragHelper?.attachToRecyclerView(null)
+        dragHelper = null
+        dragCallback = null
+    }
+
+    public fun setStickyHeader(isHeader: ((position: Int) -> Boolean)?) {
+        stickyHeader.isHeader = isHeader
+        stickyHeader.invalidate()
+        updateStickyHeader()
     }
 
     override fun onAttachedToWindow() {
@@ -431,6 +501,7 @@ public class VRSuperListView @JvmOverloads constructor(
         }
         renderLoadMore(state)
         scheduleEdgeCheck()
+        refreshStickyHeader()
     }
 
     private fun renderLoadMore(state: SuperListState) {
@@ -442,11 +513,15 @@ public class VRSuperListView @JvmOverloads constructor(
         val showTop = Edge.TOP in loadMoreListeners &&
             state.content == ContentState.Content &&
             state.top.hasIndicator &&
-            (recyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() == 0
+            visiblePositions()?.first == 0
         topLoadMoreView = show(topLoadMoreView, loadMoreLayout, showTop) { view ->
             view.updateLayoutParams<LayoutParams> {
                 bottomToBottom = LayoutParams.UNSET
                 topMargin = recyclerView.paddingTop
+                if (isHorizontal) {
+                    width = LayoutParams.WRAP_CONTENT
+                    endToEnd = LayoutParams.UNSET
+                }
             }
         }
         if (showTop) topLoadMoreView?.let { bindLoadMore(it, state.top) { retryLoadMore(Edge.TOP) } }
@@ -459,11 +534,11 @@ public class VRSuperListView @JvmOverloads constructor(
     }
 
     private fun checkEdges() {
-        val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
         if (recyclerView.isLayoutRequested || recyclerView.hasPendingAdapterUpdates()) return
         val total = dataCount()
-        val first = manager.findFirstVisibleItemPosition().coerceAtMost(total - 1)
-        val last = manager.findLastVisibleItemPosition().coerceAtMost(total - 1)
+        val visible = visiblePositions() ?: return
+        val first = visible.first.coerceAtMost(total - 1)
+        val last = visible.last.coerceAtMost(total - 1)
         renderTopLoadMore(controller.state.value)
         val generation = controller.state.value.generation
         for (trigger in triggers) {
@@ -523,6 +598,7 @@ public class VRSuperListView @JvmOverloads constructor(
         val position = recyclerView.layoutManager?.onSaveInstanceState()
         recyclerView.adapter = adapter
         recyclerView.recycledViewPool.clear()
+        stickyHeader.recreate()
         recyclerView.layoutManager?.onRestoreInstanceState(position)
     }
 
@@ -554,6 +630,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun onDataChanged() {
         controller.itemsChanged(isEmpty = dataCount() == 0)
+        refreshStickyHeader()
         if (rowSpacing.hasRowGap) recyclerView.invalidateItemDecorations()
     }
 
@@ -562,14 +639,64 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun dataCount(): Int = dataAdapter?.itemCount ?: 0
 
-    private fun applyLayoutManager() {
-        val position = (recyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
-        recyclerView.layoutManager = if (spanCount == 1) {
-            ListLayout().also { it.stackFromEnd = stackFromEnd }
-        } else {
-            GridLayout(spanCount)
+    private fun visiblePositions(): IntRange? = when (val manager = recyclerView.layoutManager) {
+        is LinearLayoutManager -> manager.findFirstVisibleItemPosition()..manager.findLastVisibleItemPosition()
+        is StaggeredGridLayoutManager -> {
+            val first = manager.findFirstVisibleItemPositions(null).filter { it >= 0 }.minOrNull() ?: -1
+            val last = manager.findLastVisibleItemPositions(null).max()
+            first..last
         }
-        if (position != null && position >= 0) recyclerView.scrollToPosition(position)
+        else -> null
+    }
+
+    private fun dragDirections(): Int {
+        val vertical = ItemTouchHelper.UP or ItemTouchHelper.DOWN
+        val horizontal = ItemTouchHelper.START or ItemTouchHelper.END
+        return when {
+            spanCount > 1 -> vertical or horizontal
+            isHorizontal -> horizontal
+            else -> vertical
+        }
+    }
+
+    private fun refreshStickyHeader() {
+        if (stickyHeader.isHeader == null) return
+        stickyHeader.invalidate()
+        post(::updateStickyHeader)
+    }
+
+    private fun updateStickyHeader() {
+        when {
+            isInLayout || recyclerView.isInLayout -> if (stickyHeader.isHeader != null) post(::updateStickyHeader)
+            isHorizontal || !recyclerView.isVisible -> stickyHeader.hide()
+            else -> stickyHeader.update()
+        }
+    }
+
+    private fun clickStickyHeader(position: Int) {
+        when (val adapter = dataAdapter) {
+            is ExpandableAdapter<*, *, *, *> -> adapter.click(position)
+            else -> itemClickListener?.invoke(position)
+        }
+    }
+
+    private fun onLayoutFinished() {
+        entrance.onPassFinished()
+        if (recyclerView.childCount > 0) pendingPosition = null
+        scheduleEdgeCheck()
+    }
+
+    private fun applyLayoutManager() {
+        val position = visiblePositions()?.first?.takeIf { it >= 0 } ?: pendingPosition
+        pendingPosition = position
+        val orientation = if (isHorizontal) RecyclerView.HORIZONTAL else RecyclerView.VERTICAL
+        recyclerView.layoutManager = when {
+            isStaggered -> StaggeredLayout(spanCount, orientation)
+            spanCount > 1 -> GridLayout(spanCount, orientation)
+            else -> ListLayout(orientation).also { it.stackFromEnd = stackFromEnd }
+        }
+        recyclerView.recycledViewPool.clear()
+        if (position != null) recyclerView.scrollToPosition(position)
     }
 
     private fun TypedArray.readItemStyle(): ItemStyle {
@@ -602,15 +729,15 @@ public class VRSuperListView @JvmOverloads constructor(
         bottomToBottom = LayoutParams.PARENT_ID
     }
 
-    private inner class ListLayout : LinearLayoutManager(context) {
+    private inner class ListLayout(direction: Int) : LinearLayoutManager(context, direction, false) {
         override fun onLayoutCompleted(state: RecyclerView.State?) {
             super.onLayoutCompleted(state)
-            entrance.onPassFinished()
-            scheduleEdgeCheck()
+            onLayoutFinished()
         }
     }
 
-    private inner class GridLayout(columns: Int) : GridLayoutManager(context, columns) {
+    private inner class GridLayout(columns: Int, direction: Int) :
+        GridLayoutManager(context, columns, direction, false) {
         init {
             spanSizeLookup = object : SpanSizeLookup() {
                 override fun getSpanSize(position: Int) = if (fillsWidth(position)) spanCount else 1
@@ -619,8 +746,15 @@ public class VRSuperListView @JvmOverloads constructor(
 
         override fun onLayoutCompleted(state: RecyclerView.State?) {
             super.onLayoutCompleted(state)
-            entrance.onPassFinished()
-            scheduleEdgeCheck()
+            onLayoutFinished()
+        }
+    }
+
+    private inner class StaggeredLayout(columns: Int, direction: Int) :
+        StaggeredGridLayoutManager(columns, direction) {
+        override fun onLayoutCompleted(state: RecyclerView.State?) {
+            super.onLayoutCompleted(state)
+            onLayoutFinished()
         }
     }
 

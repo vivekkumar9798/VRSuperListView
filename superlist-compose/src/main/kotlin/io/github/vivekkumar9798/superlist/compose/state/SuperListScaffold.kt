@@ -20,7 +20,6 @@ import io.github.vivekkumar9798.superlist.compose.paging.hasIndicator
 import io.github.vivekkumar9798.superlist.controller.SuperListController
 import io.github.vivekkumar9798.superlist.model.ContentState
 import io.github.vivekkumar9798.superlist.model.Edge
-import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import io.github.vivekkumar9798.superlist.model.SuperListState
 
 @Composable
@@ -35,25 +34,23 @@ internal fun SuperListScaffold(
     atTop: () -> Boolean,
     topPadding: Dp,
     modifier: Modifier,
-    onRefresh: (() -> Unit)?,
-    onRetry: (() -> Unit)?,
-    onLoadMoreTop: (() -> Unit)?,
-    loading: @Composable () -> Unit,
-    empty: @Composable () -> Unit,
-    error: @Composable (cause: Throwable?, retry: () -> Unit) -> Unit,
-    loadMore: @Composable (state: LoadMoreState, retry: () -> Unit) -> Unit,
+    callbacks: ListCallbacks,
+    slots: ListSlots,
     list: @Composable () -> Unit,
 ) {
+    val onRefresh = callbacks.onRefresh
+    val onRetry = callbacks.onRetry
+    val onLoadMoreTop = callbacks.onLoadMoreTop
     LaunchedEffect(controller, isEmpty) { controller.itemsChanged(isEmpty) }
 
     val body: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
             when (val content = state.content) {
-                ContentState.Loading -> loading()
+                ContentState.Loading -> slots.loading()
                 ContentState.Content -> list()
-                ContentState.Empty -> Pullable { empty() }
+                ContentState.Empty -> Pullable { slots.empty() }
                 is ContentState.Error -> Pullable {
-                    error(content.cause) {
+                    slots.error(content.cause) {
                         if (onRetry != null && controller.state.value.content is ContentState.Error) {
                             controller.showLoading()
                             onRetry()
@@ -65,7 +62,7 @@ internal fun SuperListScaffold(
             val topBusy = state.content == ContentState.Content && state.top.hasIndicator
             if (onLoadMoreTop != null && topBusy && firstRowVisible) {
                 Box(Modifier.align(Alignment.TopCenter).padding(top = topPadding)) {
-                    loadMore(state.top) { if (controller.retryLoadMore(Edge.TOP)) onLoadMoreTop() }
+                    slots.loadMore(state.top) { if (controller.retryLoadMore(Edge.TOP)) onLoadMoreTop() }
                 }
             }
         }

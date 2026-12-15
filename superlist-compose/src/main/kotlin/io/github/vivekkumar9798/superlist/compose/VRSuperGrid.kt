@@ -1,7 +1,6 @@
 package io.github.vivekkumar9798.superlist.compose
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -12,25 +11,19 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.animation.ItemAnimation
-import io.github.vivekkumar9798.superlist.compose.animation.RowEntrance
-import io.github.vivekkumar9798.superlist.compose.animation.rowEntrance
-import io.github.vivekkumar9798.superlist.compose.paging.LoadMoreEffect
 import io.github.vivekkumar9798.superlist.compose.paging.LoadMoreKey
 import io.github.vivekkumar9798.superlist.compose.paging.Viewport
-import io.github.vivekkumar9798.superlist.compose.paging.hasIndicator
+import io.github.vivekkumar9798.superlist.compose.state.AnimatedRow
+import io.github.vivekkumar9798.superlist.compose.state.ListCallbacks
+import io.github.vivekkumar9798.superlist.compose.state.ListScroll
+import io.github.vivekkumar9798.superlist.compose.state.ListSlots
 import io.github.vivekkumar9798.superlist.compose.state.SuperListDefaults
-import io.github.vivekkumar9798.superlist.compose.state.SuperListScaffold
+import io.github.vivekkumar9798.superlist.compose.state.SuperListFrame
 import io.github.vivekkumar9798.superlist.compose.state.rememberSuperListController
 import io.github.vivekkumar9798.superlist.controller.SuperListController
-import io.github.vivekkumar9798.superlist.model.ContentState
-import io.github.vivekkumar9798.superlist.model.Edge
 import io.github.vivekkumar9798.superlist.model.LoadMoreState
 import io.github.vivekkumar9798.superlist.paging.LoadMoreTrigger
 
@@ -62,55 +55,30 @@ public fun <T : Any> VRSuperGrid(
     },
     itemContent: @Composable LazyGridItemScope.(index: Int, item: T) -> Unit,
 ) {
-    val state by controller.state.collectAsState()
-    val rows = remember(items) { items.distinctBy(key) }
-    val showFooter = onLoadMoreBottom != null && state.bottom.hasIndicator
-    val footerCount = if (showFooter) 1 else 0
-
-    val entrance = remember(controller) { RowEntrance() }
-    if (state.content == ContentState.Loading) SideEffect { entrance.reset() }
-
-    val viewport = {
-        val info = gridState.layoutInfo
-        val visible = info.visibleItemsInfo
-        Viewport(visible.firstOrNull()?.index ?: -1, visible.lastOrNull()?.index ?: -1, info.totalItemsCount)
-    }
-    LoadMoreEffect(
-        edge = Edge.TOP,
-        controller = controller,
-        threshold = loadMoreThreshold,
-        itemCount = rows.size,
-        footerCount = footerCount,
-        enabled = true,
-        onLoadMore = onLoadMoreTop,
-        viewport = viewport,
+    val scroll = ListScroll(
+        firstIndex = { gridState.firstVisibleItemIndex },
+        isScrolling = { gridState.isScrollInProgress },
+        viewport = {
+            val info = gridState.layoutInfo
+            val visible = info.visibleItemsInfo
+            Viewport(
+                first = if (visible.isEmpty()) -1 else gridState.firstVisibleItemIndex,
+                last = visible.lastOrNull()?.index ?: -1,
+                laidOut = info.totalItemsCount,
+            )
+        },
     )
-    LoadMoreEffect(
-        edge = Edge.BOTTOM,
-        controller = controller,
-        threshold = loadMoreThreshold,
-        itemCount = rows.size,
-        footerCount = footerCount,
-        enabled = true,
-        onLoadMore = onLoadMoreBottom,
-        viewport = viewport,
-    )
-
-    SuperListScaffold(
-        state = state,
-        controller = controller,
-        isEmpty = rows.isEmpty(),
-        atTop = { gridState.firstVisibleItemIndex == 0 },
-        topPadding = contentPadding.calculateTopPadding(),
+    SuperListFrame(
+        items = items,
+        key = key,
         modifier = modifier,
-        onRefresh = onRefresh,
-        onRetry = onRetry,
-        onLoadMoreTop = onLoadMoreTop,
-        loading = loading,
-        empty = empty,
-        error = error,
-        loadMore = loadMore,
-    ) {
+        controller = controller,
+        scroll = scroll,
+        topPadding = contentPadding.calculateTopPadding(),
+        loadMoreThreshold = loadMoreThreshold,
+        callbacks = ListCallbacks(onRefresh, onRetry, onLoadMoreTop, onLoadMoreBottom),
+        slots = ListSlots(loading, empty, error, loadMore),
+    ) { rows, entrance, footer ->
         LazyVerticalGrid(
             columns = columns,
             modifier = Modifier.fillMaxSize(),
@@ -127,22 +95,16 @@ public fun <T : Any> VRSuperGrid(
                 if (itemAnimation == ItemAnimation.NONE) {
                     itemContent(index, item)
                 } else {
-                    val entering = Modifier
-                        .animateItem(fadeInSpec = null)
-                        .rowEntrance(itemAnimation, entrance, key(item), index) { gridState.isScrollInProgress }
-                    Box(entering) { itemContent(index, item) }
+                    val moving = Modifier.animateItem(fadeInSpec = null)
+                    AnimatedRow(itemAnimation, entrance, key(item), index, scroll, moving) { itemContent(index, item) }
                 }
             }
-            if (showFooter) {
+            if (footer != null) {
                 item(
                     key = LoadMoreKey.Footer,
                     span = { GridItemSpan(maxLineSpan) },
                     contentType = LoadMoreKey.Footer,
-                ) {
-                    loadMore(state.bottom) {
-                        if (controller.retryLoadMore(Edge.BOTTOM)) onLoadMoreBottom?.invoke()
-                    }
-                }
+                ) { footer() }
             }
         }
     }

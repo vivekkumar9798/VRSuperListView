@@ -5,6 +5,7 @@ import androidx.recyclerview.widget.RecyclerView
 
 internal class SwipeToDismissCallback(
     private val dataCount: () -> Int,
+    private val isHorizontal: () -> Boolean,
     private val canDismiss: (Int) -> Boolean,
     private val onDismiss: (Int) -> Boolean,
 ) : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.START or ItemTouchHelper.END) {
@@ -12,7 +13,11 @@ internal class SwipeToDismissCallback(
     override fun getSwipeDirs(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
         val position = viewHolder.absoluteAdapterPosition
         val allowed = position in 0 until dataCount() && canDismiss(position)
-        return if (allowed) super.getSwipeDirs(recyclerView, viewHolder) else 0
+        return when {
+            !allowed -> 0
+            isHorizontal() -> ItemTouchHelper.UP or ItemTouchHelper.DOWN
+            else -> super.getSwipeDirs(recyclerView, viewHolder)
+        }
     }
 
     override fun onMove(
