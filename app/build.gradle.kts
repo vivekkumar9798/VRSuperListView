@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.tecorb.vrsuperlistview"
+    namespace = "io.github.vivekkumar9798.superlist.sample"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.tecorb.vrsuperlistview"
+        applicationId = "io.github.vivekkumar9798.superlist.sample"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
