@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vrslc_empty">Nothing here yet</string>
+    <string name="vrslc_error">Something went wrong</string>
+    <string name="vrslc_retry">Try again</string>
+    <string name="vrslc_loading">Loading</string>
+</resources>

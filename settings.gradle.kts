@@ -26,3 +26,4 @@ rootProject.name = "VRSuperListView"
 include(":app")
 include(":superlist")
 include(":superlist-view")
+include(":superlist-compose")
