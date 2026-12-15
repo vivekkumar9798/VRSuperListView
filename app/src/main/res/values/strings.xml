@@ -16,5 +16,6 @@
     <string name="grid_subtitle">Two columns, same API</string>
     <string name="chat_subtitle">Older messages load on top</string>
     <string name="price">₹%1$d</string>
+    <string name="next_animation">Next animation</string>
     <string name="back">Back</string>
 </resources>

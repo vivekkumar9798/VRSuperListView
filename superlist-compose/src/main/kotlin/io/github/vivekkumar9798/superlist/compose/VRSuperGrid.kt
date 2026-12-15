@@ -1,6 +1,7 @@
 package io.github.vivekkumar9798.superlist.compose
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -11,12 +12,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.vivekkumar9798.superlist.ContentState
 import io.github.vivekkumar9798.superlist.Edge
+import io.github.vivekkumar9798.superlist.ItemAnimation
 import io.github.vivekkumar9798.superlist.LoadMoreState
 import io.github.vivekkumar9798.superlist.LoadMoreTrigger
 import io.github.vivekkumar9798.superlist.SuperListController
@@ -33,6 +37,7 @@ public fun <T : Any> VRSuperGrid(
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     loadMoreThreshold: Int = LoadMoreTrigger.DEFAULT_THRESHOLD,
+    itemAnimation: ItemAnimation = ItemAnimation.NONE,
     contentType: (T) -> Any? = { null },
     onRefresh: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
@@ -52,6 +57,9 @@ public fun <T : Any> VRSuperGrid(
     val rows = remember(items) { items.distinctBy(key) }
     val showFooter = onLoadMoreBottom != null && state.bottom.hasIndicator
     val footerCount = if (showFooter) 1 else 0
+
+    val entrance = remember(controller) { RowEntrance() }
+    if (state.content == ContentState.Loading) SideEffect { entrance.reset() }
 
     val viewport = {
         val info = gridState.layoutInfo
@@ -107,7 +115,14 @@ public fun <T : Any> VRSuperGrid(
                 key = { _, item -> key(item) },
                 contentType = { _, item -> contentType(item) },
             ) { index, item ->
-                itemContent(index, item)
+                if (itemAnimation == ItemAnimation.NONE) {
+                    itemContent(index, item)
+                } else {
+                    val entering = Modifier
+                        .animateItem(fadeInSpec = null)
+                        .rowEntrance(itemAnimation, entrance, key(item), index) { gridState.isScrollInProgress }
+                    Box(entering) { itemContent(index, item) }
+                }
             }
             if (showFooter) {
                 item(

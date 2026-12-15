@@ -11,6 +11,7 @@ import androidx.viewbinding.ViewBinding
 import org.junit.Assert.assertEquals
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 
 internal data class Row(val id: Int, val text: String = "Row $id")
 
@@ -31,7 +32,7 @@ internal fun rowAdapter() = BindingListAdapter<Row, RowBinding>(
 
 internal fun newActivity(): Activity = Robolectric.buildActivity(Activity::class.java).setup().get()
 
-internal fun idle() = shadowOf(Looper.getMainLooper()).idle()
+internal fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(40))
 
 internal fun BindingListAdapter<Row, RowBinding>.submitAndWait(items: List<Row>) {
     var done = false

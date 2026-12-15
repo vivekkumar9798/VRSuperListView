@@ -2,4 +2,5 @@
 <resources>
     <item name="vrsl_retry" type="id" />
     <item name="vrsl_progress" type="id" />
+    <item name="vrsl_entering" type="id" />
 </resources>

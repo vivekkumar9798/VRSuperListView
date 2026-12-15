@@ -15,6 +15,7 @@ A list library for Android with one state model and two native UIs: `VRSuperList
 - Pages load well before the user reaches the end, so fast scrolling rarely meets a loader
 - Swipe to dismiss
 - Only changed rows are updated
+- Entry animations: fade, slide up, slide from the side, pop and flip
 
 Works from Android 7 (API 24). The published artifacts can be used by apps on Kotlin 2.1 and compileSdk 36.
 
@@ -149,6 +150,7 @@ BindingListAdapter<Message, ViewBinding>(
 | `vrsl_spanCount` | Columns. 1 is a list | 1 |
 | `vrsl_stackFromEnd` | Start at the last row. Lists only | false |
 | `vrsl_loadMoreThreshold` | Load more when this many rows or fewer are unseen. About two pages feels seamless | 30 |
+| `vrsl_itemAnimation` | `none`, `fade`, `slideUp`, `slideSide`, `pop`, `flip` | none |
 | `vrsl_loadingLayout`, `vrsl_emptyLayout` | Replace the loading and empty layouts | built in |
 | `vrsl_errorLayout` | Replace the error layout. Give the retry button `@id/vrsl_retry` | built in |
 | `vrsl_loadMoreLayout` | Replace the page loader. Use `@id/vrsl_progress` and `@id/vrsl_retry` | built in |
@@ -186,6 +188,15 @@ VRSuperList(
 `VRSuperGrid` is the same with `columns = GridCells.Fixed(2)`. Replace the `loading`, `empty`, `error` and `loadMore` slots to change how the states look.
 
 Keys must be types that fit in a `Bundle`, such as `Int`, `Long` or `String`. If two items share a key, the first one is shown.
+
+## Animations
+
+Rows can animate in the first time they are seen. Rows that appear together start one after another, and a row never animates twice, so scrolling back stays calm.
+
+- XML: `app:vrsl_itemAnimation="slideUp"`, or `list.itemAnimation = ItemAnimation.SLIDE_UP`
+- Compose: `itemAnimation = ItemAnimation.SLIDE_UP`
+
+In Compose, setting an animation also animates rows that move or leave, so do not add `Modifier.animateItem()` yourself. The system setting that turns animations off is respected.
 
 ## Chat
 

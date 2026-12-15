@@ -1,6 +1,7 @@
 package com.tecorb.vrsuperlistview
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,12 +43,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.vivekkumar9798.superlist.ItemAnimation
 import io.github.vivekkumar9798.superlist.compose.SwipeToDismissItem
 import io.github.vivekkumar9798.superlist.compose.VRSuperGrid
 import io.github.vivekkumar9798.superlist.compose.VRSuperList
@@ -81,12 +86,24 @@ fun BackButton(onBack: () -> Unit) {
 private fun FeedScreen(viewModel: FeedViewModel, startAsGrid: Boolean, onBack: () -> Unit) {
     val posts by viewModel.posts.collectAsStateWithLifecycle()
     var grid by rememberSaveable { mutableStateOf(startAsGrid) }
+    var animation by rememberSaveable { mutableStateOf(ItemAnimation.SLIDE_UP) }
+    val context = LocalContext.current
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.compose_list)) },
+                title = { Text(stringResource(if (grid) R.string.compose_grid else R.string.compose_list)) },
                 navigationIcon = { BackButton(onBack) },
-                actions = { OptionsMenu(viewModel, onToggleGrid = { grid = !grid }) },
+                actions = {
+                    OptionsMenu(
+                        viewModel = viewModel,
+                        onToggleGrid = { grid = !grid },
+                        onNextAnimation = {
+                            animation = animation.next()
+                            Toast.makeText(context, animation.name, Toast.LENGTH_SHORT).show()
+                            viewModel.reload()
+                        },
+                    )
+                },
             )
         },
     ) { insets ->
@@ -100,10 +117,11 @@ private fun FeedScreen(viewModel: FeedViewModel, startAsGrid: Boolean, onBack: (
                 modifier = modifier,
                 controller = viewModel.controller,
                 contentPadding = listPadding,
+                itemAnimation = animation,
                 onRefresh = viewModel::loadFirstPage,
                 onRetry = viewModel::loadFirstPage,
                 onLoadMoreBottom = viewModel::loadNextPage,
-            ) { _, post -> PostRow(post) }
+            ) { _, post -> PostCard(post) }
         } else {
             VRSuperList(
                 items = posts,
@@ -111,6 +129,7 @@ private fun FeedScreen(viewModel: FeedViewModel, startAsGrid: Boolean, onBack: (
                 modifier = modifier,
                 controller = viewModel.controller,
                 contentPadding = listPadding,
+                itemAnimation = animation,
                 onRefresh = viewModel::loadFirstPage,
                 onRetry = viewModel::loadFirstPage,
                 onLoadMoreBottom = viewModel::loadNextPage,
@@ -121,7 +140,6 @@ private fun FeedScreen(viewModel: FeedViewModel, startAsGrid: Boolean, onBack: (
                         viewModel.delete(post)
                         true
                     },
-                    modifier = Modifier.animateItem(),
                 ) { PostRow(post) }
             }
         }
@@ -132,15 +150,7 @@ private fun FeedScreen(viewModel: FeedViewModel, startAsGrid: Boolean, onBack: (
 private fun PostRow(post: Post) {
     Surface(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(
-                painter = painterResource(post.category.icon),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(colorResource(post.category.color), CircleShape)
-                    .padding(10.dp),
-                tint = Color.White,
-            )
+            CategoryIcon(post.category)
             Column {
                 Text(post.title, style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -148,29 +158,75 @@ private fun PostRow(post: Post) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.price, post.price),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.ic_star),
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 16.dp, end = 4.dp).size(16.dp),
-                        tint = colorResource(R.color.star),
-                    )
-                    Text(post.rating.toString(), style = MaterialTheme.typography.labelLarge)
-                }
+                PriceAndRating(post, Modifier.padding(top = 8.dp), Arrangement.spacedBy(16.dp))
             }
         }
     }
 }
 
 @Composable
-private fun OptionsMenu(viewModel: FeedViewModel, onToggleGrid: () -> Unit) {
+private fun PostCard(post: Post) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(6.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            CategoryIcon(post.category)
+            Text(
+                text = post.title,
+                modifier = Modifier.padding(top = 12.dp),
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = post.body,
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            PriceAndRating(post, Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween)
+        }
+    }
+}
+
+@Composable
+private fun CategoryIcon(category: Category) {
+    Icon(
+        painter = painterResource(category.icon),
+        contentDescription = null,
+        modifier = Modifier.size(44.dp).background(colorResource(category.color), CircleShape).padding(10.dp),
+        tint = Color.White,
+    )
+}
+
+@Composable
+private fun PriceAndRating(post: Post, modifier: Modifier, arrangement: Arrangement.Horizontal) {
+    val style = MaterialTheme.typography.labelLarge
+    Row(modifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.price, post.price), color = MaterialTheme.colorScheme.primary, style = style)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(R.drawable.ic_star),
+                contentDescription = null,
+                modifier = Modifier.padding(end = 4.dp).size(16.dp),
+                tint = colorResource(R.color.star),
+            )
+            Text(post.rating.toString(), style = style)
+        }
+    }
+}
+
+@Composable
+private fun OptionsMenu(viewModel: FeedViewModel, onToggleGrid: () -> Unit, onNextAnimation: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val options = listOf(
+        R.string.next_animation to onNextAnimation,
         R.string.grid to onToggleGrid,
         R.string.empty to {
             viewModel.repository.empty = !viewModel.repository.empty

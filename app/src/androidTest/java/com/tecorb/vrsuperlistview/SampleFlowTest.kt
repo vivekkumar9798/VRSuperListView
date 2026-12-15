@@ -1,5 +1,6 @@
 package com.tecorb.vrsuperlistview
 
+import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.launchActivity
@@ -33,10 +35,17 @@ class SampleFlowTest {
         return result!!.getOrThrow()
     }
 
+    private fun <A : android.app.Activity> ActivityScenario<A>.isInFront(): Boolean {
+        if (state == Lifecycle.State.RESUMED) return true
+        read { it.startActivity(Intent(it, it.javaClass).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
+        Thread.sleep(500)
+        return state == Lifecycle.State.RESUMED
+    }
+
     private fun <A : android.app.Activity> ActivityScenario<A>.await(what: String, condition: (A) -> Boolean) {
         val deadline = System.currentTimeMillis() + 10_000
-        while (!read(condition)) {
-            check(System.currentTimeMillis() < deadline) { "timed out: $what" }
+        while (!isInFront() || !read(condition)) {
+            check(System.currentTimeMillis() < deadline) { "timed out: $what, screen is $state" }
             Thread.sleep(50)
         }
     }
@@ -101,7 +110,7 @@ class SampleFlowTest {
         launchActivity<ComposeListActivity>().use { screen ->
             awaitText(posts[0].title)
             compose.onNodeWithText(posts[1].title).performTouchInput { swipeLeft() }
-            compose.waitUntil(5_000) { screen.read { it.viewModel.posts.value.none { post -> post.id == 2 } } }
+            compose.waitUntil(5_000) { screen.isInFront() && screen.read { it.viewModel.posts.value.none { post -> post.id == 2 } } }
             compose.onNodeWithText(posts[2].title).assertIsDisplayed()
             screen.read { it.viewModel.repository.failNext = true }
             fun bottom() = compose.onNodeWithTag("list").let { list ->

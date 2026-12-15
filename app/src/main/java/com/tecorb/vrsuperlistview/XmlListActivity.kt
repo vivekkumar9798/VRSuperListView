@@ -1,6 +1,8 @@
 package com.tecorb.vrsuperlistview
 
 import android.os.Bundle
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -9,8 +11,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.viewbinding.ViewBinding
 import com.tecorb.vrsuperlistview.databinding.ActivityXmlListBinding
 import com.tecorb.vrsuperlistview.databinding.ItemPostBinding
+import com.tecorb.vrsuperlistview.databinding.ItemPostCardBinding
 import io.github.vivekkumar9798.superlist.Edge
 import io.github.vivekkumar9798.superlist.view.BindingListAdapter
 import kotlinx.coroutines.launch
@@ -20,16 +24,21 @@ class XmlListActivity : AppCompatActivity() {
     lateinit var binding: ActivityXmlListBinding
         private set
 
-    private val adapter = BindingListAdapter<Post, ItemPostBinding>(
+    private val adapter = BindingListAdapter<Post, ViewBinding>(
         idOf = { it.id },
-        inflate = { inflater, parent, _ -> ItemPostBinding.inflate(inflater, parent, false) },
-        bind = { row, post ->
-            row.icon.setImageResource(post.category.icon)
-            row.icon.backgroundTintList = ContextCompat.getColorStateList(this, post.category.color)
-            row.title.text = post.title
-            row.body.text = post.body
-            row.price.text = getString(R.string.price, post.price)
-            row.rating.text = post.rating.toString()
+        typeOf = { if (binding.list.spanCount > 1) CARD else ROW },
+        inflate = { inflater, parent, type ->
+            if (type == CARD) {
+                ItemPostCardBinding.inflate(inflater, parent, false)
+            } else {
+                ItemPostBinding.inflate(inflater, parent, false)
+            }
+        },
+        bind = { item, post ->
+            when (item) {
+                is ItemPostCardBinding -> show(post, item.icon, item.title, item.body, item.price, item.rating)
+                is ItemPostBinding -> show(post, item.icon, item.title, item.body, item.price, item.rating)
+            }
         },
     )
 
@@ -39,8 +48,6 @@ class XmlListActivity : AppCompatActivity() {
         binding = ActivityXmlListBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applyScreenInsets(binding.root, binding.list)
-        setUpToolbar()
-
         with(binding.list) {
             controller = viewModel.controller
             if (intent.getBooleanExtra(EXTRA_GRID, false)) spanCount = 2
@@ -56,18 +63,30 @@ class XmlListActivity : AppCompatActivity() {
                 true
             }
         }
+        setUpToolbar()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.posts.collect(adapter::submitList) }
         }
     }
 
+    private fun showTitle() =
+        binding.toolbar.setTitle(if (binding.list.spanCount > 1) R.string.xml_grid else R.string.xml_list)
+
     private fun setUpToolbar() {
-        binding.toolbar.setTitle(R.string.xml_list)
+        showTitle()
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.toolbar.inflateMenu(R.menu.list)
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.grid -> binding.list.spanCount = if (binding.list.spanCount == 1) 2 else 1
+                R.id.animation -> {
+                    binding.list.itemAnimation = binding.list.itemAnimation.next()
+                    Toast.makeText(this, binding.list.itemAnimation.name, Toast.LENGTH_SHORT).show()
+                    viewModel.reload()
+                }
+                R.id.grid -> {
+                    binding.list.spanCount = if (binding.list.spanCount == 1) 2 else 1
+                    showTitle()
+                }
                 R.id.empty -> {
                     viewModel.repository.empty = !viewModel.repository.empty
                     viewModel.reload()
@@ -80,5 +99,19 @@ class XmlListActivity : AppCompatActivity() {
             }
             true
         }
+    }
+
+    private fun show(post: Post, icon: ImageView, title: TextView, body: TextView, price: TextView, rating: TextView) {
+        icon.setImageResource(post.category.icon)
+        icon.backgroundTintList = ContextCompat.getColorStateList(this, post.category.color)
+        title.text = post.title
+        body.text = post.body
+        price.text = getString(R.string.price, post.price)
+        rating.text = post.rating.toString()
+    }
+
+    private companion object {
+        const val ROW = 0
+        const val CARD = 1
     }
 }

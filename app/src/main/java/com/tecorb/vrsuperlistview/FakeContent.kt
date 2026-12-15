@@ -3,6 +3,7 @@ package com.tecorb.vrsuperlistview
 import android.content.Context
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
+import io.github.vivekkumar9798.superlist.ItemAnimation
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -25,6 +26,8 @@ data class Post(
 )
 
 data class Message(val id: Int, val text: String, val isMine: Boolean)
+
+fun ItemAnimation.next(): ItemAnimation = ItemAnimation.entries[(ordinal + 1) % ItemAnimation.entries.size]
 
 object FakeContent {
     fun posts(context: Context): List<Post> = read(context, "services.json") {

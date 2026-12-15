@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.github.vivekkumar9798.superlist.ContentState
 import io.github.vivekkumar9798.superlist.Edge
+import io.github.vivekkumar9798.superlist.ItemAnimation
 import io.github.vivekkumar9798.superlist.LoadMoreState
 import io.github.vivekkumar9798.superlist.LoadMoreTrigger
 import io.github.vivekkumar9798.superlist.SuperListController
@@ -54,6 +55,7 @@ public class VRSuperListView @JvmOverloads constructor(
     private var topLoadMoreView: View? = null
     private var stackFromEnd = false
     private var rowSpacing: RowSpacing? = null
+    private val entrance = RowEntrance()
 
     private var dataAdapter: RecyclerView.Adapter<*>? = null
     private var refreshListener: (() -> Unit)? = null
@@ -74,8 +76,15 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private val dataObserver = object : RecyclerView.AdapterDataObserver() {
         override fun onChanged() = onDataChanged()
-        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = onDataChanged()
-        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = onDataChanged()
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+            entrance.onInserted(positionStart, itemCount)
+            onDataChanged()
+        }
+
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+            entrance.onRemoved(positionStart, itemCount)
+            onDataChanged()
+        }
     }
 
     public var controller: SuperListController = SuperListController()
@@ -92,6 +101,12 @@ public class VRSuperListView @JvmOverloads constructor(
             if (field == value) return
             field = value
             applyLayoutManager()
+        }
+
+    public var itemAnimation: ItemAnimation
+        get() = entrance.animation
+        set(value) {
+            entrance.animation = value
         }
 
     public var loadMoreThreshold: Int = LoadMoreTrigger.DEFAULT_THRESHOLD
@@ -116,8 +131,14 @@ public class VRSuperListView @JvmOverloads constructor(
             }
         }
         recyclerView.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
-            override fun onChildViewAttachedToWindow(view: View) = bindClick(view)
-            override fun onChildViewDetachedFromWindow(view: View) = Unit
+            override fun onChildViewAttachedToWindow(view: View) {
+                bindClick(view)
+                val position = recyclerView.getChildAdapterPosition(view)
+                if (position >= dataCount()) return
+                entrance.onAttached(view, position, recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE)
+            }
+
+            override fun onChildViewDetachedFromWindow(view: View) = entrance.onDetached(view)
         })
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = scheduleEdgeCheck()
@@ -128,6 +149,7 @@ public class VRSuperListView @JvmOverloads constructor(
             errorLayout = getResourceId(R.styleable.VRSuperListView_vrsl_errorLayout, errorLayout)
             loadMoreLayout = getResourceId(R.styleable.VRSuperListView_vrsl_loadMoreLayout, loadMoreLayout)
             loadMoreThreshold = getInt(R.styleable.VRSuperListView_vrsl_loadMoreThreshold, loadMoreThreshold)
+            itemAnimation = ItemAnimation.entries[getInt(R.styleable.VRSuperListView_vrsl_itemAnimation, 0)]
             stackFromEnd = getBoolean(R.styleable.VRSuperListView_vrsl_stackFromEnd, false)
             spanCount = getInt(R.styleable.VRSuperListView_vrsl_spanCount, 1)
 
@@ -247,6 +269,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
     private fun render(state: SuperListState) {
         val content = state.content
+        if (content == ContentState.Loading) entrance.reset()
         recyclerView.isVisible = content == ContentState.Content
         loadingView = show(loadingView, loadingLayout, content == ContentState.Loading)
         emptyView = show(emptyView, emptyLayout, content == ContentState.Empty)
@@ -369,6 +392,7 @@ public class VRSuperListView @JvmOverloads constructor(
     private inner class ListLayout : LinearLayoutManager(context) {
         override fun onLayoutCompleted(state: RecyclerView.State?) {
             super.onLayoutCompleted(state)
+            entrance.onPassFinished()
             scheduleEdgeCheck()
         }
     }
@@ -382,6 +406,7 @@ public class VRSuperListView @JvmOverloads constructor(
 
         override fun onLayoutCompleted(state: RecyclerView.State?) {
             super.onLayoutCompleted(state)
+            entrance.onPassFinished()
             scheduleEdgeCheck()
         }
     }

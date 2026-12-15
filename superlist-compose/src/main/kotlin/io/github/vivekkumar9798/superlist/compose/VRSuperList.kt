@@ -1,6 +1,7 @@
 package io.github.vivekkumar9798.superlist.compose
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.vivekkumar9798.superlist.ContentState
 import io.github.vivekkumar9798.superlist.Edge
+import io.github.vivekkumar9798.superlist.ItemAnimation
 import io.github.vivekkumar9798.superlist.LoadMoreState
 import io.github.vivekkumar9798.superlist.LoadMoreTrigger
 import io.github.vivekkumar9798.superlist.SuperListController
@@ -35,6 +37,7 @@ public fun <T : Any> VRSuperList(
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     loadMoreThreshold: Int = LoadMoreTrigger.DEFAULT_THRESHOLD,
     stackFromEnd: Boolean = false,
+    itemAnimation: ItemAnimation = ItemAnimation.NONE,
     contentType: (T) -> Any? = { null },
     onRefresh: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
@@ -63,6 +66,9 @@ public fun <T : Any> VRSuperList(
             positioned = true
         }
     }
+
+    val entrance = remember(controller) { RowEntrance() }
+    if (state.content == ContentState.Loading) SideEffect { entrance.reset() }
 
     val viewport = {
         val info = listState.layoutInfo
@@ -116,7 +122,14 @@ public fun <T : Any> VRSuperList(
                 key = { _, item -> key(item) },
                 contentType = { _, item -> contentType(item) },
             ) { index, item ->
-                itemContent(index, item)
+                if (itemAnimation == ItemAnimation.NONE) {
+                    itemContent(index, item)
+                } else {
+                    val entering = Modifier
+                        .animateItem(fadeInSpec = null)
+                        .rowEntrance(itemAnimation, entrance, key(item), index) { listState.isScrollInProgress }
+                    Box(entering) { itemContent(index, item) }
+                }
                 if (divider != null && index < rows.lastIndex) divider()
             }
             if (showFooter) {
