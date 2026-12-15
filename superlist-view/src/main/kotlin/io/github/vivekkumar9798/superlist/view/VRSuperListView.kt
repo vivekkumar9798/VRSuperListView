@@ -18,6 +18,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -61,6 +62,9 @@ public class VRSuperListView @JvmOverloads constructor(
     private val loadMoreListeners = mutableMapOf<Edge, () -> Unit>()
     private var triggers = newTriggers(LoadMoreTrigger.DEFAULT_THRESHOLD)
     private val footer = LoadMoreFooterAdapter(layout = { loadMoreLayout }, onRetry = { retryLoadMore(Edge.BOTTOM) })
+    private var touchHelper: ItemTouchHelper? = null
+    internal var swipeCallback: SwipeToDismissCallback? = null
+        private set
     private var collecting: Job? = null
     private var checkPosted = false
     private val edgeCheck = Runnable {
@@ -186,6 +190,22 @@ public class VRSuperListView @JvmOverloads constructor(
     public fun setOnItemClickListener(listener: ((position: Int) -> Unit)?) {
         itemClickListener = listener
         recyclerView.children.forEach(::bindClick)
+    }
+
+    public fun enableSwipeToDismiss(
+        canDismiss: (position: Int) -> Boolean = { true },
+        onDismiss: (position: Int) -> Boolean,
+    ) {
+        disableSwipeToDismiss()
+        val callback = SwipeToDismissCallback(::dataCount, canDismiss, onDismiss)
+        swipeCallback = callback
+        touchHelper = ItemTouchHelper(callback).also { it.attachToRecyclerView(recyclerView) }
+    }
+
+    public fun disableSwipeToDismiss() {
+        touchHelper?.attachToRecyclerView(null)
+        touchHelper = null
+        swipeCallback = null
     }
 
     override fun onAttachedToWindow() {
