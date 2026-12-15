@@ -20,7 +20,7 @@ internal class RowSpacing(
         val position = parent.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION) return
         val grid = parent.layoutManager as? GridLayoutManager
-        val lastPosition = state.itemCount - 1
+        val lastPosition = parent.lastPosition
         if (grid == null) {
             if (position < lastPosition) outRect.bottom = dividerHeight + vertical
             return
@@ -46,10 +46,12 @@ internal class RowSpacing(
         for (index in 0 until parent.childCount) {
             val child = parent.getChildAt(index)
             val position = parent.getChildAdapterPosition(child)
-            if (position == RecyclerView.NO_POSITION || position >= state.itemCount - 1) continue
+            if (position == RecyclerView.NO_POSITION || position >= parent.lastPosition) continue
             val top = child.bottom + child.translationY.roundToInt() + vertical / 2
             divider.setBounds(left, top, right, top + dividerHeight)
             divider.draw(canvas)
         }
     }
+
+    private val RecyclerView.lastPosition: Int get() = (adapter?.itemCount ?: 0) - 1
 }

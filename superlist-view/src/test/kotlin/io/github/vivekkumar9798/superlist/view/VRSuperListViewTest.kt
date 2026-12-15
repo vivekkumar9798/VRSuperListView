@@ -139,6 +139,38 @@ class VRSuperListViewTest {
         assertEquals(custom.recyclerView.rowAt(0).bottom + 7, custom.recyclerView.rowAt(1).top)
     }
 
+    private fun gapWith(vararg attributes: Pair<Int, String>): Int {
+        val attrs = Robolectric.buildAttributeSet()
+            .apply { attributes.forEach { (name, value) -> addAttribute(name, value) } }.build()
+        val custom = VRSuperListView(activity, attrs)
+        val rows = rowAdapter()
+        custom.setAdapter(rows)
+        activity.setContentView(custom)
+        rows.submitAndWait(rows(1..3))
+        custom.controller.showItems(isEmpty = false); idle()
+        return custom.recyclerView.rowAt(1).top - custom.recyclerView.rowAt(0).bottom
+    }
+
+    @Test fun `row gap follows the vertical spacing`() = assertEquals(8, gapWith(R.attr.vrsl_verticalSpacing to "8px"))
+
+    @Test fun `row gap works when stacked from the end`() =
+        assertEquals(8, gapWith(R.attr.vrsl_verticalSpacing to "8px", R.attr.vrsl_stackFromEnd to "true"))
+
+    @Test fun `row gap survives a prepend`() {
+        val attrs = Robolectric.buildAttributeSet()
+            .addAttribute(R.attr.vrsl_verticalSpacing, "8px")
+            .addAttribute(R.attr.vrsl_stackFromEnd, "true").build()
+        val custom = VRSuperListView(activity, attrs)
+        val rows = rowAdapter()
+        custom.setAdapter(rows)
+        activity.setContentView(custom)
+        rows.submitAndWait(rows(21..40))
+        custom.controller.showItems(isEmpty = false); idle()
+        rows.submitAndWait(rows(1..40)); idle()
+        val last = (custom.recyclerView.layoutManager as LinearLayoutManager).findLastVisibleItemPosition()
+        assertEquals(8, custom.recyclerView.rowAt(last).top - custom.recyclerView.rowAt(last - 1).bottom)
+    }
+
     @Test fun `two lists restore separately`() {
         fun build(load: Boolean): Pair<LinearLayout, List<VRSuperListView>> {
             val parent = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }

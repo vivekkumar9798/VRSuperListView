@@ -1,19 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".MainActivity">
+    android:padding="24dp">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/xml_list"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Hello World!"
+        android:text="@string/xml_list"
+        app:layout_constraintBottom_toTopOf="@+id/xml_chat"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_chainStyle="packed" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/xml_chat"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/xml_chat"
+        app:layout_constraintBottom_toTopOf="@+id/compose_list"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/xml_list" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/compose_list"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/compose_list"
+        app:layout_constraintBottom_toTopOf="@+id/compose_chat"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/xml_chat" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/compose_chat"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/compose_chat"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
+        app:layout_constraintTop_toBottomOf="@id/compose_list" />
 </androidx.constraintlayout.widget.ConstraintLayout>

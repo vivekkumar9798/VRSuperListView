@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">VRSuperListView</string>
+    <string name="xml_list">XML list</string>
+    <string name="xml_chat">XML chat</string>
+    <string name="compose_list">Compose list</string>
+    <string name="compose_chat">Compose chat</string>
+    <string name="grid">List or grid</string>
+    <string name="empty">Show empty</string>
+    <string name="error">Show error</string>
+    <string name="fail_next">Fail next page</string>
+    <string name="options">Options</string>
 </resources>
