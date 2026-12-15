@@ -2,9 +2,13 @@
 
 A list library for Android with one state model and two native UIs: `VRSuperListView` for XML screens and the `VRSuperList` family for Jetpack Compose. It is a from-scratch replacement for SuperListView.
 
-| Home | List | Grid | Chat |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.png" width="180" /> | <img src="docs/screenshots/list.png" width="180" /> | <img src="docs/screenshots/grid.png" width="180" /> | <img src="docs/screenshots/chat.png" width="180" /> |
+| List, swipe, refresh | Grid, load more | Expandable |
+| --- | --- | --- |
+| <img src="docs/gifs/list.gif" alt="Scrolling a list, deleting a row by swipe, pull to refresh" width="220" /> | <img src="docs/gifs/grid.gif" alt="Scrolling a two column grid" width="220" /> | <img src="docs/gifs/expandable.gif" alt="Opening and closing groups" width="220" /> |
+
+| Chat | Carousel, staggered, sticky headers | Drag to reorder |
+| --- | --- | --- |
+| <img src="docs/gifs/chat.gif" alt="Scrolling a chat and sending a message" width="220" /> | <img src="docs/gifs/types.gif" alt="Carousel, staggered grid and sticky headers" width="220" /> | <img src="docs/gifs/reorder.gif" alt="Holding and dragging rows" width="220" /> |
 
 ## What it does
 
