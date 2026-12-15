@@ -14,6 +14,13 @@
     <string name="xml_expandable">XML expandable</string>
     <string name="compose_expandable">Compose expandable</string>
     <string name="expandable_subtitle">Groups open and close</string>
+    <string name="xml_showcase">XML more lists</string>
+    <string name="compose_showcase">Compose more lists</string>
+    <string name="showcase_subtitle">Carousel, staggered, sticky, drag</string>
+    <string name="carousel">Carousel</string>
+    <string name="staggered">Staggered</string>
+    <string name="sticky">Sticky headers</string>
+    <string name="reorder">Hold and drag</string>
     <string name="expand_all">Expand all</string>
     <string name="collapse_all">Collapse all</string>
     <plurals name="service_count">

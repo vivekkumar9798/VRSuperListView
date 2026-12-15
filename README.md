@@ -1,6 +1,6 @@
 # VRSuperListView
 
-A list library for Android with one state model and two native UIs: `VRSuperListView` for XML screens and `VRSuperList`, `VRSuperGrid` and `VRExpandableList` for Jetpack Compose. It is a from-scratch replacement for SuperListView.
+A list library for Android with one state model and two native UIs: `VRSuperListView` for XML screens and the `VRSuperList` family for Jetpack Compose. It is a from-scratch replacement for SuperListView.
 
 | Home | List | Grid | Chat |
 |:---:|:---:|:---:|:---:|
@@ -8,7 +8,8 @@ A list library for Android with one state model and two native UIs: `VRSuperList
 
 ## What it does
 
-- List, grid and expandable list
+- List, grid, staggered grid, horizontal list and expandable list
+- Sticky headers and drag to reorder
 - Card look from code or XML: background, corners, shadow, border, font, text color
 - Divider you can show, hide or remove
 - Empty state with icon, title, message and button
@@ -151,6 +152,9 @@ BindingListAdapter<Message, ViewBinding>(
 | Attribute | Meaning | Default |
 |---|---|---|
 | `vrsl_spanCount` | Columns. 1 is a list | 1 |
+| `vrsl_orientation` | `vertical`, `horizontal` | vertical |
+| `vrsl_staggered` | Rows of uneven height, with `vrsl_spanCount` columns | false |
+| `vrsl_snap` | Stop with an item in the center | false |
 | `vrsl_stackFromEnd` | Start at the last row. Lists only | false |
 | `vrsl_loadMoreThreshold` | Load more when this many rows or fewer are unseen. About two pages feels seamless | 30 |
 | `vrsl_itemAnimation` | `none`, `fade`, `slideUp`, `slideSide`, `pop`, `flip` | none |
@@ -198,6 +202,29 @@ VRSuperList(
 `VRSuperGrid` is the same with `columns = GridCells.Fixed(2)`. Replace the `loading`, `empty`, `error` and `loadMore` slots to change how the states look.
 
 Keys must be types that fit in a `Bundle`, such as `Int`, `Long` or `String`. If two items share a key, the first one is shown.
+
+## Types of list
+
+| Type | XML | Compose |
+|---|---|---|
+| List | default | `VRSuperList` |
+| Grid | `spanCount = 2` | `VRSuperGrid` |
+| Staggered grid | `isStaggered = true`, `spanCount = 2` | `VRSuperStaggeredGrid` |
+| Horizontal, carousel | `isHorizontal = true`, `isSnapEnabled = true` | `VRSuperRow(snap = true)` |
+| Expandable | `ExpandableAdapter` | `VRExpandableList` |
+| Chat | `vrsl_stackFromEnd`, `Edge.TOP` | `stackFromEnd`, `onLoadMoreTop` |
+| Sticky headers | `setStickyHeader { position -> isHeader }` | `isStickyHeader = { item -> isHeader }` |
+| Drag to reorder | `enableDragToReorder { from, to -> true }` | `onMove = { from, to -> }` |
+
+Paging, states, styling and animations work the same in all of them.
+
+- Give a horizontal list a fixed height. Its gaps come from `vrsl_horizontalSpacing`, and it has no divider.
+- Give sticky headers a background, because rows pass behind them. They work in vertical lists.
+- Dragging starts with a long press. Move the item in your own list inside the callback, then submit the new list:
+
+```kotlin
+fun move(from: Int, to: Int) = items.update { it.toMutableList().apply { add(to, removeAt(from)) } }
+```
 
 ## Look of the rows
 

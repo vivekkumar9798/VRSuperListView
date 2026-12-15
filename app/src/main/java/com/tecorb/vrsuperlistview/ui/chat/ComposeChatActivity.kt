@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -70,15 +69,11 @@ class ComposeChatActivity : ComponentActivity() {
 private fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit) {
     val items by viewModel.items.collectAsStateWithLifecycle(emptyList())
     val listState = rememberLazyListState()
-    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var sentId by rememberSaveable { mutableIntStateOf(0) }
     val last = items.lastOrNull()?.message
 
     LaunchedEffect(sentId, last?.id) {
         if (sentId > 0 && last?.id == sentId) listState.animateScrollToItem(items.lastIndex)
-    }
-    LaunchedEffect(keyboardOpen) {
-        if (keyboardOpen && items.isNotEmpty()) listState.animateScrollToItem(items.lastIndex)
     }
 
     Scaffold(

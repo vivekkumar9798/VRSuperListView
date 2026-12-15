@@ -29,6 +29,8 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.expandable.XmlExpandableActivity" />
         <activity android:name=".ui.expandable.ComposeExpandableActivity" />
+        <activity android:name=".ui.showcase.XmlShowcaseActivity" />
+        <activity android:name=".ui.showcase.ComposeShowcaseActivity" />
     </application>
 
 </manifest>

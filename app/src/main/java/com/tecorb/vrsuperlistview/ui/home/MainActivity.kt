@@ -23,6 +23,8 @@ import com.tecorb.vrsuperlistview.ui.expandable.ComposeExpandableActivity
 import com.tecorb.vrsuperlistview.ui.expandable.XmlExpandableActivity
 import com.tecorb.vrsuperlistview.ui.list.ComposeListActivity
 import com.tecorb.vrsuperlistview.ui.list.XmlListActivity
+import com.tecorb.vrsuperlistview.ui.showcase.ComposeShowcaseActivity
+import com.tecorb.vrsuperlistview.ui.showcase.XmlShowcaseActivity
 import io.github.vivekkumar9798.superlist.view.adapter.BindingListAdapter
 
 const val EXTRA_GRID = "grid"
@@ -45,6 +47,8 @@ private val demos = listOf(
     Demo(R.string.compose_chat, R.string.chat_subtitle, R.drawable.ic_chat, R.color.violet, ComposeChatActivity::class.java),
     Demo(R.string.xml_expandable, R.string.expandable_subtitle, R.drawable.ic_expandable, R.color.pink, XmlExpandableActivity::class.java),
     Demo(R.string.compose_expandable, R.string.expandable_subtitle, R.drawable.ic_expandable, R.color.indigo, ComposeExpandableActivity::class.java),
+    Demo(R.string.xml_showcase, R.string.showcase_subtitle, R.drawable.ic_showcase, R.color.orange, XmlShowcaseActivity::class.java),
+    Demo(R.string.compose_showcase, R.string.showcase_subtitle, R.drawable.ic_showcase, R.color.teal, ComposeShowcaseActivity::class.java),
 )
 
 class MainActivity : AppCompatActivity() {
